@@ -5,7 +5,20 @@ Minimalist, privacy-first, 100% client-side web darkroom for previewing `.cube` 
 [![CI](https://github.com/lzz1101823316-sys/baryta/actions/workflows/ci.yml/badge.svg)](https://github.com/lzz1101823316-sys/baryta/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey.svg)](./LICENSE)
 
+![Baryta darkroom preview](./docs/baryta-darkroom-preview.png)
+
 Baryta keeps every photograph and LUT on the local machine. There is no account, no upload pipeline, and no analytics.
+
+## Privacy
+
+Baryta is **100% local**. Photographs, `.cube` LUTs, extracted palettes, EXIF readouts, and exported files never leave the browser.
+
+- No backend uploads
+- No analytics, telemetry, or tracking pixels
+- No remote font or asset CDNs
+- Sample photograph and LUTs are served from the same origin
+
+The production hosts send a Content-Security-Policy that allows same-origin assets plus local `blob:` / `data:` images, and blocks outbound network calls.
 
 ## Features
 
@@ -23,22 +36,26 @@ Baryta keeps every photograph and LUT on the local machine. There is no account,
 - Full-resolution graded photo export and a framed gallery card, both downloaded in the browser
 - Palette strip with one-click palette and design-token copy
 - Strict TypeScript engine boundary for parsing, sampling, rendering, palette extraction, and export
+- Structural invariant lint and CI gates
 
-Opening the app loads a local sample photograph and three bundled `.cube` LUTs. Photographs, LUTs, palettes, and exports never leave the machine.
+Opening the app loads a local sample photograph and three bundled `.cube` LUTs.
 
 ## Keyboard Shortcuts
 
 | Shortcut | Action |
 | --- | --- |
-| `1` | Switch to Single view |
-| `2` | Switch to Grid view |
-| `G` | Toggle Single / Contact Sheet |
-| `←` / `→` or `↑` / `↓` | Switch LUTs |
-| `Tab` | Toggle Zen mode |
 | `Space` (hold) | Peek original |
 | `\` | Toggle Before/After split |
 | `[` / `]` | Intensity −/+ 10% (`Shift` for 1%) |
+| `↑` / `↓` | Switch LUTs |
+| `←` / `→` | Switch LUTs |
+| `Tab` | Toggle Zen mode |
+| `G` | Toggle Single / Contact Sheet |
 | `E` | Open the export modal |
+| `1` | Switch to Single view |
+| `2` | Switch to Grid view |
+
+Shortcuts are ignored while typing in a field or while `Ctrl`, `Meta`, or `Alt` is held.
 
 ## Quick Start
 
@@ -53,7 +70,16 @@ npm run dev
 
 Then open the local URL printed by Vite.
 
-Useful scripts:
+Production build:
+
+```bash
+npm run build
+npm run preview
+```
+
+`npm run build` writes a static site to `dist/`.
+
+Quality gates:
 
 ```bash
 npm run typecheck
@@ -69,6 +95,29 @@ Playwright needs Chromium once per machine:
 npx playwright install chromium
 ```
 
+## Deploy
+
+Baryta is a static Vite app. Build with `npm run build` and publish `dist/`.
+
+### Cloudflare Pages
+
+[![Deploy to Cloudflare Pages](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/lzz1101823316-sys/baryta)
+
+1. Connect this repository in the Cloudflare Pages dashboard.
+2. Set the build command to `npm run build`.
+3. Set the output directory to `dist`.
+4. Cloudflare Pages reads `public/_headers` from the build output and applies the privacy/security headers, including immutable caching for hashed `/assets/*`.
+
+### Vercel
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/lzz1101823316-sys/baryta)
+
+1. Import this repository in Vercel.
+2. Keep the Vite framework preset, or set the build command to `npm run build` and the output directory to `dist`.
+3. `vercel.json` applies the same security headers and immutable `/assets/*` caching.
+
+Tagging `v*` also builds the static site in GitHub Actions and uploads `dist/` as a workflow artifact. That job runs only on the main repository and does not require deploy secrets, so forks and pull requests stay unaffected.
+
 ## Tech Stack
 
 - [Vite](https://vite.dev/) + [React](https://react.dev/) + TypeScript (strict)
@@ -79,13 +128,9 @@ npx playwright install chromium
 - Playwright for end-to-end smoke coverage
 - GitHub Actions CI on every pull request and push to `main`
 
-## Roadmap
+## Release notes
 
-1. Foundation shell, quality gates, and engineering constitution
-2. `.cube` parser and WebGL2 LUT preview (`RGBA16F`, linear filtering, half-texel sampling)
-3. Split compare, local import, and starred LUT interaction
-4. Contact-sheet grid backed by a single shared offscreen renderer
-5. Client-side palette extraction, EXIF readout, and gallery-card export
+See [CHANGELOG.md](./CHANGELOG.md). Current version: **0.1.0**.
 
 ## License
 
