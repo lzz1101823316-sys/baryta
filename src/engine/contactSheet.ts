@@ -105,7 +105,7 @@ export function buildContactSheetLooks(
     {
       key: ORIGINAL_LOOK_KEY,
       lutId: null,
-      title: 'Original (No LUT)',
+      title: '原图（无 LUT）',
       lut: null,
       starred: false,
     },

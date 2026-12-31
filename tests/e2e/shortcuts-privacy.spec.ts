@@ -51,7 +51,7 @@ test('loads, edits, and exports photographs without outbound network requests', 
   await expect(page.getByTestId('intensity-value')).toHaveText('40%')
 
   await page.getByTestId('photo-file-input').setInputFiles(PHOTO_FIXTURE)
-  await expect(page.getByTestId('open-photo-button')).toHaveText('Replace Photo')
+  await expect(page.getByTestId('open-photo-button')).toHaveText('更换照片')
   await expect(page.getByTestId('palette-swatch-0')).toBeVisible({ timeout: 4000 })
 
   await page.getByTestId('export-button').click()
