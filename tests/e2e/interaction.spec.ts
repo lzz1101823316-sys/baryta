@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { expect, test, type Page, type Request } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+import { trackOutboundRequests } from './network'
 
 const PHOTO_FIXTURE = join(process.cwd(), 'tests/e2e/fixtures/import-photo.jpg')
 const LUT_FIXTURE = join(process.cwd(), 'tests/e2e/fixtures/import-look.cube')
@@ -34,26 +35,12 @@ async function canvasStats(page: Page) {
   })
 }
 
-function isLocalRequest(request: Request): boolean {
-  const url = request.url()
-  if (url.startsWith('blob:') || url.startsWith('data:') || url.startsWith('about:')) {
-    return true
-  }
-
-  try {
-    const parsed = new URL(url)
-    return parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost'
-  } catch {
-    return false
-  }
-}
-
 test('imports local photo and LUT, splits compare, and never uploads off localhost', async ({
   page,
 }) => {
   const consoleErrors: string[] = []
   const pageErrors: string[] = []
-  const outboundRequests: string[] = []
+  const outboundRequests = await trackOutboundRequests(page)
 
   page.on('console', (message) => {
     if (message.type() === 'error') {
@@ -62,21 +49,6 @@ test('imports local photo and LUT, splits compare, and never uploads off localho
   })
   page.on('pageerror', (error) => {
     pageErrors.push(error.message)
-  })
-  page.on('request', (request) => {
-    if (!isLocalRequest(request)) {
-      outboundRequests.push(`${request.method()} ${request.url()}`)
-    }
-  })
-
-  await page.route('**/*', async (route) => {
-    const request = route.request()
-    if (!isLocalRequest(request)) {
-      outboundRequests.push(`${request.method()} ${request.url()}`)
-      await route.abort()
-      return
-    }
-    await route.continue()
   })
 
   await page.goto('/')

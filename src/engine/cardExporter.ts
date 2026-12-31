@@ -107,7 +107,7 @@ export function downloadBlob(blob: Blob, filename: string): void {
   }, 1000)
 }
 
-export async function canvasToBlob(
+async function canvasToBlob(
   canvas: HTMLCanvasElement,
   format: PhotoExportFormat,
   quality?: number,

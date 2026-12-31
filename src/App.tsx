@@ -1,16 +1,12 @@
 import { useEffect } from 'react'
 import { DarkroomShell } from './components/DarkroomShell'
-import { shouldIgnoreShortcut } from './hooks/shortcutGuards'
+import { subscribeGuardedKeyDown } from './hooks/shortcutGuards'
 import { selectAdjacentLut } from './store/darkroomStore'
 import { getUiState, setExportOpen, setViewMode, toggleViewMode, toggleZenMode } from './store/uiStore'
 
 export default function App() {
   useEffect(() => {
-    function onKeyDown(event: KeyboardEvent): void {
-      if (shouldIgnoreShortcut(event)) {
-        return
-      }
-
+    return subscribeGuardedKeyDown((event) => {
       if (event.key === '1') {
         setViewMode('single')
         return
@@ -49,12 +45,7 @@ export default function App() {
         event.preventDefault()
         toggleZenMode()
       }
-    }
-
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-    }
+    })
   }, [])
 
   return <DarkroomShell />

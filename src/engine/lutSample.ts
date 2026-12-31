@@ -1,9 +1,5 @@
 import type { CubeLut } from './cubeParser'
 
-/**
- * CPU equivalent of the WebGL2 3D LUT sampler, including domain normalization
- * and the half-texel center offset used by the fragment shader.
- */
 export function sampleCubeLut(
   lut: CubeLut,
   r: number,

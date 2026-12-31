@@ -78,10 +78,6 @@ export function setExportOpen(exportOpen: boolean): void {
   emit()
 }
 
-export function toggleExportOpen(): void {
-  setExportOpen(!state.exportOpen)
-}
-
 export function setZenMode(zenMode: boolean): void {
   if (state.zenMode === zenMode) {
     return

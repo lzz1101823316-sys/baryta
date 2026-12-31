@@ -3,6 +3,7 @@ import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
+import baryta from './eslint-plugin-baryta.js'
 
 export default tseslint.config(
   {
@@ -28,6 +29,7 @@ export default tseslint.config(
     plugins: {
       'react-hooks': reactHooks,
       'react-refresh': reactRefresh,
+      baryta,
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
@@ -36,6 +38,12 @@ export default tseslint.config(
         'error',
         { prefer: 'type-imports', fixStyle: 'inline-type-imports' },
       ],
+      'baryta/no-react-in-engine': 'error',
+      'baryta/webgl-context-owner': 'error',
+      'baryta/unpack-flip-y-owner': 'error',
+      'baryta/guarded-window-keydown': 'error',
+      'baryta/no-remote-url': 'error',
+      'baryta/achromatic-ui': 'error',
     },
   },
 )

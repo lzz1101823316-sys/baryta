@@ -197,15 +197,6 @@ export function setDarkroomError(error: string): void {
   emit()
 }
 
-export function clearDarkroomError(): void {
-  if (state.error === null) {
-    return
-  }
-
-  state = { ...state, error: null }
-  emit()
-}
-
 export function resetDarkroomStore(): void {
   revokePhotoObjectUrl(state)
   importedLutSerial = 0

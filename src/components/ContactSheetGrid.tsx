@@ -15,7 +15,7 @@ import { createIdentityCubeLut } from '../engine/lutSample'
 import { readCanvasImageData } from '../engine/paletteExtractor'
 import { LutWebGLRenderer } from '../engine/webglRenderer'
 import { useDarkroomStore } from '../hooks/useDarkroomStore'
-import { shouldIgnoreShortcut } from '../hooks/shortcutGuards'
+import { subscribeGuardedKeyDown } from '../hooks/shortcutGuards'
 import { useUiStore } from '../hooks/useUiStore'
 import {
   getSelectedLut,
@@ -249,11 +249,7 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
   }, [lookIds, darkroom.intensity, safePage, gridSize, visibleLooks.length])
 
   useEffect(() => {
-    function onKeyDown(event: KeyboardEvent): void {
-      if (shouldIgnoreShortcut(event)) {
-        return
-      }
-
+    return subscribeGuardedKeyDown((event) => {
       if (event.code === 'BracketLeft' || event.code === 'BracketRight') {
         event.preventDefault()
         const step = event.shiftKey ? 0.01 : 0.1
@@ -266,12 +262,7 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
         event.preventDefault()
         setViewMode('single')
       }
-    }
-
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-    }
+    })
   }, [])
 
   function openLookInSplit(look: ContactSheetLook): void {

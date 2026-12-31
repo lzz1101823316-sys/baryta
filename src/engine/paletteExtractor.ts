@@ -1,5 +1,4 @@
 export const PALETTE_SWATCH_COUNT = 5
-export const PALETTE_SAMPLE_MAX_EDGE = 64
 const KMEANS_ITERATIONS = 8
 const HEX_COLOR = /^#[0-9A-F]{6}$/
 
@@ -15,8 +14,6 @@ export type PaletteSwatch = {
   share: number
   order: number
 }
-
-export type PaletteSource = ImageData | HTMLCanvasElement | HTMLImageElement | ImageBitmap
 
 type Pixel = {
   r: number
@@ -57,19 +54,6 @@ export function extractPaletteFromImageData(
   count = PALETTE_SWATCH_COUNT,
 ): PaletteSwatch[] {
   return extractPaletteFromRgba(imageData.data, imageData.width, imageData.height, count)
-}
-
-export function extractPaletteFromSource(
-  source: PaletteSource,
-  count = PALETTE_SWATCH_COUNT,
-): PaletteSwatch[] {
-  if (isImageData(source)) {
-    const sampled = downsampleImageData(source, PALETTE_SAMPLE_MAX_EDGE)
-    return extractPaletteFromImageData(sampled, count)
-  }
-
-  const imageData = readSourceImageData(source, PALETTE_SAMPLE_MAX_EDGE)
-  return extractPaletteFromImageData(imageData, count)
 }
 
 export function readCanvasImageData(canvas: HTMLCanvasElement): ImageData {
@@ -215,50 +199,12 @@ function collectPixels(data: ArrayLike<number>, width: number, height: number): 
   return pixels
 }
 
-function downsampleImageData(imageData: ImageData, maxEdge: number): ImageData {
-  const scale = Math.min(1, maxEdge / Math.max(imageData.width, imageData.height, 1))
-  if (scale >= 1) {
-    return imageData
-  }
-
-  const width = Math.max(1, Math.round(imageData.width * scale))
-  const height = Math.max(1, Math.round(imageData.height * scale))
-  const sampled = new ImageData(width, height)
-
-  for (let y = 0; y < height; y += 1) {
-    const sourceY = Math.min(imageData.height - 1, Math.floor((y + 0.5) / scale))
-    for (let x = 0; x < width; x += 1) {
-      const sourceX = Math.min(imageData.width - 1, Math.floor((x + 0.5) / scale))
-      const sourceOffset = (sourceY * imageData.width + sourceX) * 4
-      const targetOffset = (y * width + x) * 4
-      sampled.data[targetOffset] = imageData.data[sourceOffset] ?? 0
-      sampled.data[targetOffset + 1] = imageData.data[sourceOffset + 1] ?? 0
-      sampled.data[targetOffset + 2] = imageData.data[sourceOffset + 2] ?? 0
-      sampled.data[targetOffset + 3] = imageData.data[sourceOffset + 3] ?? 255
-    }
-  }
-
-  return sampled
-}
-
-function readSourceImageData(source: Exclude<PaletteSource, ImageData>, maxEdge: number): ImageData {
-  const sourceWidth = 'naturalWidth' in source && source.naturalWidth > 0 ? source.naturalWidth : source.width
-  const sourceHeight =
-    'naturalHeight' in source && source.naturalHeight > 0 ? source.naturalHeight : source.height
-  const scale = Math.min(1, maxEdge / Math.max(sourceWidth, sourceHeight, 1))
-  const width = Math.max(1, Math.round(sourceWidth * scale))
-  const height = Math.max(1, Math.round(sourceHeight * scale))
-  const canvas = createCanvas2d(width, height)
-  canvas.context.drawImage(source as CanvasImageSource, 0, 0, width, height)
-  return canvas.context.getImageData(0, 0, width, height)
-}
-
 function createCanvas2d(
   width: number,
   height: number,
 ): { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D } {
   if (typeof document === 'undefined') {
-    throw new Error('Palette extraction from image sources requires a canvas implementation.')
+    throw new Error('Palette extraction requires a canvas implementation.')
   }
 
   const canvas = document.createElement('canvas')
@@ -374,8 +320,4 @@ function clampByte(value: number): number {
 
 function toHexByte(value: number): string {
   return clampByte(value).toString(16).padStart(2, '0').toUpperCase()
-}
-
-function isImageData(source: PaletteSource): source is ImageData {
-  return typeof ImageData !== 'undefined' && source instanceof ImageData
 }

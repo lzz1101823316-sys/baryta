@@ -123,16 +123,11 @@ export function contactSheetLookIds(looks: readonly ContactSheetLook[]): string 
   return looks.map((look) => look.key).join('\0')
 }
 
-export function tilePaintSignature(look: ContactSheetLook, intensity: number): string {
+function tilePaintSignature(look: ContactSheetLook, intensity: number): string {
   const lutSize = look.lut?.size ?? 0
   return `${look.key}:${intensity}:${lutSize}`
 }
 
-/**
- * Sequentially grades each visible look on one shared renderer and blits the
- * frame into that tile's 2D canvas. Image upload stays outside this helper so
- * selection and starring never re-upload the photograph.
- */
 export function paintContactSheetTiles(
   options: PaintContactSheetTilesOptions,
 ): PaintContactSheetTilesResult {

@@ -1,6 +1,7 @@
 import { mkdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { expect, test, type Page, type Request } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+import { trackOutboundRequests } from './network'
 
 const SCREENSHOT_PATH = join(process.cwd(), 'test-results', 'baryta-palette-and-export-modal.png')
 const WALKTHROUGH_SCREENSHOT = '/opt/cursor/artifacts/baryta_palette_and_export_modal.png'
@@ -17,20 +18,6 @@ async function paletteHexes(page: Page): Promise<string[]> {
   return hexes
 }
 
-function isLocalRequest(request: Request): boolean {
-  const url = request.url()
-  if (url.startsWith('blob:') || url.startsWith('data:') || url.startsWith('about:')) {
-    return true
-  }
-
-  try {
-    const parsed = new URL(url)
-    return parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost'
-  } catch {
-    return false
-  }
-}
-
 test.use({
   permissions: ['clipboard-read', 'clipboard-write'],
 })
@@ -39,7 +26,7 @@ test('extracts a graded palette, copies hex, and exports locally', async ({ page
   test.setTimeout(60_000)
   const consoleErrors: string[] = []
   const pageErrors: string[] = []
-  const outboundRequests: string[] = []
+  const outboundRequests = await trackOutboundRequests(page)
 
   page.on('console', (message) => {
     if (message.type() === 'error') {
@@ -48,21 +35,6 @@ test('extracts a graded palette, copies hex, and exports locally', async ({ page
   })
   page.on('pageerror', (error) => {
     pageErrors.push(error.message)
-  })
-  page.on('request', (request) => {
-    if (!isLocalRequest(request)) {
-      outboundRequests.push(`${request.method()} ${request.url()}`)
-    }
-  })
-
-  await page.route('**/*', async (route) => {
-    const request = route.request()
-    if (!isLocalRequest(request)) {
-      outboundRequests.push(`${request.method()} ${request.url()}`)
-      await route.abort()
-      return
-    }
-    await route.continue()
   })
 
   await page.goto('/')

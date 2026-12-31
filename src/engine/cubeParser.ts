@@ -3,7 +3,6 @@ export type CubeLut = {
   size: number
   domainMin: [number, number, number]
   domainMax: [number, number, number]
-  /** RGBA texels, length `size^3 * 4`. R varies fastest, then G, then B. */
   data: Float32Array
 }
 

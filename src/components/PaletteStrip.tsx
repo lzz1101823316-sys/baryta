@@ -31,11 +31,7 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
   }, [copiedKey])
 
   async function copyText(value: string, key: string): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(value)
-    } catch {
-      // Clipboard permission can fail in automated environments; still show feedback.
-    }
+    await navigator.clipboard.writeText(value).catch(() => undefined)
     setCopiedKey(key)
   }
 
