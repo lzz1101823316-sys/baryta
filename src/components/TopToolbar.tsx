@@ -92,7 +92,7 @@ export function TopToolbar({
         />
         <ViewModeButton
           label="Grid"
-          shortcut="2"
+          shortcut="G"
           active={viewMode === 'grid'}
           testId="view-mode-grid"
           onSelect={() => setViewMode('grid')}

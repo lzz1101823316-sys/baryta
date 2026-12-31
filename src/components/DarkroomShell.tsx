@@ -1,6 +1,7 @@
 import { useSamplePreview } from '../hooks/useSamplePreview'
 import { useLocalImport } from '../hooks/useLocalImport'
 import { useUiStore } from '../hooks/useUiStore'
+import { ContactSheetGrid } from './ContactSheetGrid'
 import { LutSidebar } from './LutSidebar'
 import { PaletteStrip } from './PaletteStrip'
 import { SplitCanvas } from './SplitCanvas'
@@ -9,7 +10,7 @@ import { TopToolbar } from './TopToolbar'
 export function DarkroomShell() {
   useSamplePreview()
   const importer = useLocalImport()
-  const { zenMode } = useUiStore()
+  const { zenMode, viewMode } = useUiStore()
 
   return (
     <div
@@ -39,7 +40,7 @@ export function DarkroomShell() {
             }}
           />
         )}
-        <SplitCanvas />
+        {viewMode === 'grid' ? <ContactSheetGrid /> : <SplitCanvas />}
       </div>
       {zenMode ? null : <PaletteStrip />}
       {importer.windowDragActive ? (

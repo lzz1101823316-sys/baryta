@@ -11,16 +11,17 @@ Baryta keeps every photograph and LUT on the local machine. There is no account,
 
 - Neutral-gray darkroom shell sized to the viewport, with no page scroll
 - Local-only workflow: `100% Local · Zero Upload`
-- Single and Grid view modes for upcoming LUT comparison
+- Single Split view and a 2×2 / 3×3 Contact Sheet grid for blind LUT comparison
 - Built-in sample photograph with immediate graded preview
 - `.cube` 3D LUT parser, sample LUT selector, starred LUTs, and local batch `.cube` import
 - Whole-window photograph drag-and-drop plus Open Photo / Replace Photo
 - Before/After split compare with intensity capsule and darkroom keyboard shortcuts
 - WebGL2 preview canvas with intensity control (`RGBA16F`, linear filtering, half-texel sampling)
+- Contact Sheet tiles graded by one shared offscreen renderer, then copied into 2D canvases
 - Palette strip with one-click design-token copy
 - Strict TypeScript engine boundary for parsing, sampling, and rendering
 
-Opening the app loads a local sample photograph and three bundled `.cube` LUTs. Contact-sheet grid, palette extraction, and export land in later changes.
+Opening the app loads a local sample photograph and three bundled `.cube` LUTs. Palette extraction and export land in later changes.
 
 ## Keyboard Shortcuts
 
@@ -28,6 +29,7 @@ Opening the app loads a local sample photograph and three bundled `.cube` LUTs. 
 | --- | --- |
 | `1` | Switch to Single view |
 | `2` | Switch to Grid view |
+| `G` | Toggle Single / Contact Sheet |
 | `←` / `→` or `↑` / `↓` | Switch LUTs |
 | `Tab` | Toggle Zen mode |
 | `Space` (hold) | Peek original |

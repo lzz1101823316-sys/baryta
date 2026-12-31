@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { DarkroomShell } from './components/DarkroomShell'
 import { shouldIgnoreShortcut } from './hooks/shortcutGuards'
 import { selectAdjacentLut } from './store/darkroomStore'
-import { setViewMode, toggleZenMode } from './store/uiStore'
+import { setViewMode, toggleViewMode, toggleZenMode } from './store/uiStore'
 
 export default function App() {
   useEffect(() => {
@@ -18,6 +18,11 @@ export default function App() {
 
       if (event.key === '2') {
         setViewMode('grid')
+        return
+      }
+
+      if (event.key === 'g' || event.key === 'G') {
+        toggleViewMode()
         return
       }
 

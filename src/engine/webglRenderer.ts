@@ -227,6 +227,7 @@ export class LutWebGLRenderer {
     gl.deleteBuffer(this.quadBuffer)
     gl.deleteVertexArray(this.vao)
     gl.deleteProgram(this.program)
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
     this.disposed = true
   }
 
