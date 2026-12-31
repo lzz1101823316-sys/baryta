@@ -42,9 +42,12 @@ export function useSamplePreview(): void {
           const firstLut = lutResults[0]
           setLoadedLuts(lutResults, firstLut?.id ?? null)
         }
-        if (!current.photoUrl) {
+        if (!getDarkroomState().photoUrl) {
           const photoResponse = await fetch(SAMPLE_PHOTO_URL)
           const photoBlob = photoResponse.ok ? await photoResponse.blob() : null
+          if (cancelled || getDarkroomState().photoUrl) {
+            return
+          }
           setPhoto(SAMPLE_PHOTO_URL, false, photoBlob, 'darkroom-sample.jpg')
           setPhotoLoaded(true)
         }
