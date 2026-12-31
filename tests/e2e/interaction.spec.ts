@@ -53,7 +53,7 @@ test('imports local photo and LUT, splits compare, and never uploads off localho
 
   await page.goto('/')
   await expect(page.getByTestId('webgl-canvas')).toBeVisible({ timeout: 3000 })
-  await expect(page.getByTestId('open-photo-button')).toHaveText('Replace Photo')
+  await expect(page.getByTestId('open-photo-button')).toHaveText('更换照片')
   await expect(page.getByTestId('split-handle')).toBeVisible()
   await expect
     .poll(async () => (await canvasStats(page)).width, { timeout: 3000 })

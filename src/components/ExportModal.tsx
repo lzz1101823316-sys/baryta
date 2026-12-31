@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import {
   clampJpegQuality,
   downloadBlob,
@@ -15,6 +16,8 @@ import { formatExifLine, type PhotoExif } from '../engine/exifReader'
 import type { PaletteSwatch } from '../engine/paletteExtractor'
 import type { CubeLut } from '../engine/cubeParser'
 import { decodePhotoUrl } from '../engine/photoDecode'
+import { PressableButton } from './Pressable'
+import { FADE_SCALE, SPRING_SNAPPY, SPRING_SURFACE } from './motionPresets'
 
 type ExportModalProps = {
   open: boolean
@@ -151,10 +154,6 @@ export function ExportModal({
     }
   }, [previewUrl])
 
-  if (!open) {
-    return null
-  }
-
   async function handleDownload(): Promise<void> {
     if (!photoUrl) {
       return
@@ -200,18 +199,30 @@ export function ExportModal({
   }
 
   return (
-    <div
+    <AnimatePresence>
+      {open ? (
+    <motion.div
+      key="export-modal"
       data-testid="export-modal"
       className="absolute inset-0 z-40 flex items-center justify-center p-6"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
       style={{ backgroundColor: 'rgba(20, 20, 20, 0.72)' }}
       onClick={onClose}
     >
-      <div
+      <motion.div
         role="dialog"
         aria-modal="true"
         aria-labelledby="export-modal-title"
-        className="flex max-h-full w-[min(920px,100%)] flex-col overflow-hidden rounded-sm border"
+        className="surface-specular flex max-h-full w-[min(920px,100%)] flex-col overflow-hidden rounded-sm border"
+        initial={FADE_SCALE.initial}
+        animate={FADE_SCALE.animate}
+        exit={FADE_SCALE.exit}
+        transition={SPRING_SURFACE}
         style={{
+          transformOrigin: 'top right',
           backgroundColor: 'var(--bg-panel)',
           borderColor: 'var(--border-strong)',
         }}
@@ -223,11 +234,10 @@ export function ExportModal({
           className="flex h-11 shrink-0 items-center justify-between border-b px-4"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
-          <h2 id="export-modal-title" className="text-[13px] tracking-[0.14em] uppercase">
-            Export
+          <h2 id="export-modal-title" className="text-[13px] tracking-[0.04em]">
+            导出
           </h2>
-          <button
-            type="button"
+          <PressableButton
             data-testid="export-modal-close"
             onClick={onClose}
             className="rounded-sm border px-2 py-0.5 text-[12px]"
@@ -237,14 +247,14 @@ export function ExportModal({
               backgroundColor: 'var(--bg-elevated)',
             }}
           >
-            Close
-          </button>
+            关闭
+          </PressableButton>
         </div>
 
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.3fr)_280px] gap-4 overflow-hidden p-4">
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.35fr)_268px] gap-5 overflow-hidden p-5">
           <div
             data-testid="export-preview"
-            className="flex min-h-[280px] items-center justify-center overflow-hidden rounded-sm border"
+            className="flex min-h-[280px] items-center justify-center overflow-hidden rounded-sm border p-3"
             style={{
               borderColor: 'var(--border-subtle)',
               backgroundColor: 'var(--bg-canvas)',
@@ -256,26 +266,26 @@ export function ExportModal({
                 data-preview-mode={previewMode}
                 data-preview-frame={previewFrame}
                 src={previewUrl}
-                alt={previewMode === 'card' ? 'Gallery card preview' : 'Graded photo preview'}
+                alt={previewMode === 'card' ? '暗房展卡预览' : '调色照片预览'}
                 className="h-auto w-auto max-h-full max-w-full object-contain"
               />
             ) : (
-              <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-                {busy ? 'Rendering preview…' : 'Preview unavailable'}
+              <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+                {busy ? '正在渲染预览…' : '暂无预览'}
               </p>
             )}
           </div>
 
-          <div className="flex min-h-0 flex-col gap-3 overflow-auto">
+          <div className="flex min-h-0 flex-col gap-3 overflow-auto border-l pl-5" style={{ borderColor: 'var(--border-subtle)' }}>
             <div className="flex rounded-sm border p-0.5" style={{ borderColor: 'var(--border-subtle)' }}>
               <ModeButton
-                label="Photo"
+                label="导出照片"
                 testId="export-mode-photo"
                 active={mode === 'photo'}
                 onSelect={() => setMode('photo')}
               />
               <ModeButton
-                label="Gallery Card"
+                label="暗房展卡"
                 testId="export-mode-card"
                 active={mode === 'card'}
                 onSelect={() => setMode('card')}
@@ -283,7 +293,7 @@ export function ExportModal({
             </div>
 
             <label className="flex flex-col gap-1 text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-              Format
+              格式
               <select
                 data-testid="export-format"
                 value={format}
@@ -304,7 +314,7 @@ export function ExportModal({
 
             {format === 'jpeg' ? (
               <label className="flex flex-col gap-1 text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-                JPEG quality
+                JPEG 品质
                 <input
                   data-testid="export-quality"
                   type="range"
@@ -324,13 +334,13 @@ export function ExportModal({
             {mode === 'card' ? (
               <div className="flex rounded-sm border p-0.5" style={{ borderColor: 'var(--border-subtle)' }}>
                 <ModeButton
-                  label="Dark frame"
+                  label="深色衬框"
                   testId="export-frame-dark"
                   active={frame === 'dark'}
                   onSelect={() => setFrame('dark')}
                 />
                 <ModeButton
-                  label="Paper frame"
+                  label="纸面衬框"
                   testId="export-frame-paper"
                   active={frame === 'paper'}
                   onSelect={() => setFrame('paper')}
@@ -338,22 +348,22 @@ export function ExportModal({
               </div>
             ) : null}
 
-            <div className="rounded-sm border p-2" style={{ borderColor: 'var(--border-subtle)' }}>
-              <p className="text-[11px] tracking-[0.12em] uppercase" style={{ color: 'var(--text-muted)' }}>
-                Look
+            <div className="rounded-sm border p-3" style={{ borderColor: 'var(--border-subtle)' }}>
+              <p className="text-[11px] tracking-[0.08em]" style={{ color: 'var(--text-secondary)' }}>
+                当前调色
               </p>
-              <p className="mt-1 text-[12px]" data-testid="export-lut-title">
+              <p className="mt-1.5 text-[13px]" data-testid="export-lut-title" style={{ color: 'var(--text-primary)' }}>
                 {lutTitle} · {intensityPercent}%
               </p>
               <p
-                className="mt-2 text-[11px] leading-5"
+                className="mt-2 text-[12px] leading-5"
                 data-testid="export-exif-line"
                 style={{ color: 'var(--text-secondary)' }}
               >
                 {exifLine}
               </p>
               {photoFileName ? (
-                <p className="mt-1 truncate text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                <p className="mt-1 truncate text-[12px]" style={{ color: 'var(--text-secondary)' }}>
                   {photoFileName}
                 </p>
               ) : null}
@@ -365,26 +375,27 @@ export function ExportModal({
               </p>
             ) : null}
 
-            <button
-              type="button"
+            <PressableButton
               data-testid="export-download-button"
               disabled={busy || !photoUrl}
               onClick={() => {
                 void handleDownload()
               }}
-              className="mt-auto rounded-sm border px-3 py-2 text-[12px]"
+              className="rounded-sm border px-3 py-2 text-[12px]"
               style={{
                 color: 'var(--text-primary)',
                 borderColor: 'var(--border-strong)',
                 backgroundColor: 'var(--bg-elevated)',
               }}
             >
-              {busy ? 'Preparing…' : 'Download'}
-            </button>
+              {busy ? '正在准备…' : '下载'}
+            </PressableButton>
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
+      ) : null}
+    </AnimatePresence>
   )
 }
 
@@ -397,18 +408,24 @@ type ModeButtonProps = {
 
 function ModeButton({ label, testId, active, onSelect }: ModeButtonProps) {
   return (
-    <button
-      type="button"
+    <PressableButton
       data-testid={testId}
       aria-pressed={active}
       onClick={onSelect}
-      className="flex-1 rounded-[2px] px-2 py-1 text-[12px]"
+      className="relative flex-1 rounded-[2px] px-2 py-1 text-[12px]"
       style={{
-        backgroundColor: active ? 'var(--bg-active)' : 'transparent',
         color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
       }}
     >
-      {label}
-    </button>
+      {active ? (
+        <motion.span
+          layoutId={`export-mode-${testId.startsWith('export-frame') ? 'frame' : 'kind'}`}
+          className="absolute inset-0 rounded-[2px]"
+          style={{ backgroundColor: 'var(--bg-active)' }}
+          transition={SPRING_SNAPPY}
+        />
+      ) : null}
+      <span className="relative z-10">{label}</span>
+    </PressableButton>
   )
 }

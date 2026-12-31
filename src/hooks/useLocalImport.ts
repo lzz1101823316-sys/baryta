@@ -28,7 +28,7 @@ export function useLocalImport() {
   async function importCubeFiles(fileList: FileList | File[]): Promise<void> {
     const files = cubeFilesFromList(Array.from(fileList))
     if (files.length === 0) {
-      setDarkroomError('Drop or choose one or more .cube LUT files.')
+      setDarkroomError('请拖入或选择一个或多个 .cube LUT 文件。')
       return
     }
 
@@ -43,7 +43,7 @@ export function useLocalImport() {
 
   async function importPhotoFile(file: File): Promise<void> {
     if (!isImageFile(file)) {
-      setDarkroomError('Choose a photograph file such as JPEG, PNG, WebP, AVIF, GIF, BMP, TIFF, or HEIC.')
+      setDarkroomError('请选择 JPEG、PNG、WebP、AVIF、GIF、BMP、TIFF 或 HEIC 照片。')
       return
     }
 
@@ -66,7 +66,7 @@ export function useLocalImport() {
     const image = firstImageFile(files)
 
     if (cubes.length === 0 && !image) {
-      setDarkroomError('Drop a photograph or one or more .cube LUT files.')
+      setDarkroomError('请拖入照片或一个或多个 .cube LUT 文件。')
       return
     }
 
@@ -124,7 +124,7 @@ export function useLocalImport() {
       setWindowDragActive(false)
       const files = filesFromDataTransfer(event.dataTransfer)
       if (files.length === 0) {
-        setDarkroomError('Drop a photograph or one or more .cube LUT files.')
+        setDarkroomError('请拖入照片或一个或多个 .cube LUT 文件。')
         return
       }
       void importDroppedFilesRef.current(files)

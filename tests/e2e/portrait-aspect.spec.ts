@@ -106,6 +106,7 @@ test('preserves portrait aspect ratio in split view, contact sheet, and export p
   const preview = page.getByTestId('export-preview-image')
   await expect(preview).toBeVisible({ timeout: 8000 })
   await expect(preview).toHaveAttribute('data-preview-mode', 'photo')
+  await expect(preview).toHaveAttribute('alt', '调色照片预览')
   await expect
     .poll(async () =>
       preview.evaluate((element) => {

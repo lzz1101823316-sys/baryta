@@ -165,7 +165,7 @@ test('renders a single-context contact sheet, selects a tile, and stars a look',
   await expectSingleWebgl2Context(page)
 
   await page.getByTestId('blind-compare-toggle').click()
-  await expect(page.getByTestId('contact-sheet-title-cinema-warm')).toHaveText('Look')
+  await expect(page.getByTestId('contact-sheet-title-cinema-warm')).toHaveText('样片')
   await page.getByTestId('blind-compare-reveal').click()
   await expect(page.getByTestId('contact-sheet-title-cinema-warm')).toHaveText('Cinema Warm')
   await page.getByTestId('blind-compare-toggle').click()

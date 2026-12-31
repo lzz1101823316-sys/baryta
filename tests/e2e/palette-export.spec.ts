@@ -58,12 +58,12 @@ test('extracts a graded palette, copies hex, and exports locally', async ({ page
   }
 
   await page.getByTestId('palette-swatch-0').click()
-  await expect(page.getByTestId('palette-hex-0')).toHaveText('Copied')
+  await expect(page.getByTestId('palette-hex-0')).toHaveText('已复制')
 
   await page.getByTestId('export-button').click()
   await expect(page.getByTestId('export-modal')).toBeVisible()
   await expect(page.getByTestId('export-preview-image')).toBeVisible({ timeout: 8000 })
-  await expect(page.getByTestId('export-exif-line')).toHaveText('No EXIF metadata')
+  await expect(page.getByTestId('export-exif-line')).toHaveText('无 EXIF 信息')
 
   await page.getByTestId('export-mode-card').click()
   await expect(page.getByTestId('export-preview-image')).toHaveAttribute(
@@ -73,7 +73,7 @@ test('extracts a graded palette, copies hex, and exports locally', async ({ page
   )
   await expect(page.getByTestId('export-preview-image')).toHaveAttribute(
     'alt',
-    'Gallery card preview',
+    '暗房展卡预览',
   )
   await expect(page.getByTestId('export-frame-paper')).toBeVisible()
   await page.getByTestId('export-frame-paper').click()
@@ -82,7 +82,7 @@ test('extracts a graded palette, copies hex, and exports locally', async ({ page
     'paper',
     { timeout: 8000 },
   )
-  await expect(page.getByTestId('export-download-button')).toHaveText('Download')
+  await expect(page.getByTestId('export-download-button')).toHaveText('下载')
 
   mkdirSync(dirname(SCREENSHOT_PATH), { recursive: true })
   mkdirSync(dirname(WALKTHROUGH_SCREENSHOT), { recursive: true })
@@ -97,7 +97,7 @@ test('extracts a graded palette, copies hex, and exports locally', async ({ page
   )
   await expect(page.getByTestId('export-preview-image')).toHaveAttribute(
     'alt',
-    'Graded photo preview',
+    '调色照片预览',
   )
 
   const downloadPromise = page.waitForEvent('download')
