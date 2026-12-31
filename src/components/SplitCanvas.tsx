@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { DARKROOM_LAYOUT } from '../engine/layout'
 import { createIdentityCubeLut } from '../engine/lutSample'
 import { readCanvasImageData } from '../engine/paletteExtractor'
@@ -16,15 +17,19 @@ import {
   subscribeDarkroomStore,
   toggleSplitEnabled,
 } from '../store/darkroomStore'
+import { EmptyStateDropzone } from './EmptyStateDropzone'
+import { PressableButton } from './Pressable'
+import { SPRING_SNAPPY, SPRING_SURFACE } from './motionPresets'
 
 const IDENTITY_LUT = createIdentityCubeLut(2, 'Original')
 const BADGE_FADE_MS = 1200
 
 export type SplitCanvasProps = {
   onPaletteChange?: (graded: ImageData) => void
+  onOpenPhotoPicker: () => void
 }
 
-export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
+export function SplitCanvas({ onPaletteChange, onOpenPhotoPicker }: SplitCanvasProps) {
   const darkroom = useDarkroomStore()
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const stageRef = useRef<HTMLDivElement | null>(null)
@@ -324,7 +329,8 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
     setDragging(false)
   }
 
-  const showSplitChrome = darkroom.splitEnabled && !darkroom.showOriginal && darkroom.photoReady
+  const showSplitChrome =
+    Boolean(darkroom.photoUrl) && darkroom.splitEnabled && !darkroom.showOriginal && darkroom.photoReady
   const splitPercent = `${darkroom.splitPos * 100}%`
 
   return (
@@ -338,7 +344,7 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
     >
       <div
         data-testid="canvas-stage"
-        className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-sm border"
+        className="surface-specular relative flex h-full w-full items-center justify-center overflow-hidden rounded-sm border"
         style={{
           borderColor: 'var(--border-subtle)',
           backgroundColor: 'var(--bg-panel)',
@@ -411,85 +417,102 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
             </div>
           ) : null}
 
-          <div
+          <motion.div
             data-testid="badge-original"
             className="pointer-events-none absolute top-3 left-3 rounded-sm px-2 py-1 text-[10px] tracking-[0.16em] uppercase"
+            animate={{
+              opacity:
+                darkroom.photoUrl && (badgesVisible || dragging || darkroom.showOriginal) ? 1 : 0,
+            }}
+            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
             style={{
               color: 'var(--text-primary)',
               backgroundColor: 'rgba(20, 20, 20, 0.72)',
-              opacity: badgesVisible || dragging || darkroom.showOriginal ? 1 : 0,
-              transition: 'opacity 180ms ease',
             }}
           >
             ORIGINAL
-          </div>
-          <div
+          </motion.div>
+          <motion.div
             data-testid="badge-graded"
             className="pointer-events-none absolute top-3 right-3 rounded-sm px-2 py-1 text-[10px] tracking-[0.12em]"
+            animate={{
+              opacity:
+                darkroom.photoUrl && (badgesVisible || dragging || darkroom.showOriginal) ? 1 : 0,
+            }}
+            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
             style={{
               color: 'var(--text-primary)',
               backgroundColor: 'rgba(20, 20, 20, 0.72)',
-              opacity: badgesVisible || dragging || darkroom.showOriginal ? 1 : 0,
-              transition: 'opacity 180ms ease',
             }}
           >
             {gradedLabel}
-          </div>
+          </motion.div>
         </div>
 
-        {!darkroom.photoReady ? (
+        <AnimatePresence>
+          {!darkroom.photoUrl ? (
+            <EmptyStateDropzone key="empty-state" onOpenPhotoPicker={onOpenPhotoPicker} />
+          ) : null}
+        </AnimatePresence>
+
+        {darkroom.photoUrl && !darkroom.photoReady ? (
           <p className="absolute text-[12px]" style={{ color: 'var(--text-muted)' }}>
             Loading sample photograph…
           </p>
         ) : null}
 
-        <div
-          data-testid="intensity-capsule"
-          className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-full border px-3 py-2"
-          style={{
-            backgroundColor: 'rgba(28, 28, 28, 0.82)',
-            borderColor: 'var(--border-strong)',
-          }}
-        >
-          <input
-            data-testid="intensity-slider"
-            type="range"
-            min={0}
-            max={100}
-            step={1}
-            value={intensityPercent}
-            aria-label="LUT intensity"
-            onChange={(event) => {
-              setIntensity(Number(event.target.value) / 100)
-            }}
-            className="w-36"
-            style={{ accentColor: 'var(--text-secondary)' }}
-          />
-          <span
-            className="font-mono-num w-10 text-right text-[12px]"
-            data-testid="intensity-value"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            {intensityPercent}%
-          </span>
-          <button
-            type="button"
-            data-testid="split-toggle"
-            aria-pressed={darkroom.splitEnabled}
-            onClick={() => {
-              toggleSplitEnabled()
-              pulseBadgesRef.current()
-            }}
-            className="rounded-full border px-2.5 py-1 text-[11px] tracking-[0.08em] uppercase"
+        {darkroom.photoUrl ? (
+          <motion.div
+            data-testid="intensity-capsule"
+            className="absolute bottom-4 left-1/2 z-20 flex items-center gap-3 rounded-full border px-3 py-2"
+            initial={{ opacity: 0, y: 10, x: '-50%' }}
+            animate={{ opacity: 1, y: 0, x: '-50%' }}
+            transition={SPRING_SURFACE}
             style={{
-              color: darkroom.splitEnabled ? 'var(--text-primary)' : 'var(--text-secondary)',
+              backgroundColor: 'rgba(28, 28, 28, 0.78)',
               borderColor: 'var(--border-strong)',
-              backgroundColor: darkroom.splitEnabled ? 'var(--bg-active)' : 'var(--bg-elevated)',
+              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.04)',
             }}
           >
-            Split
-          </button>
-        </div>
+            <input
+              data-testid="intensity-slider"
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={intensityPercent}
+              aria-label="LUT intensity"
+              onChange={(event) => {
+                setIntensity(Number(event.target.value) / 100)
+              }}
+              className="w-36"
+            />
+            <span
+              className="font-mono-num w-10 text-right text-[12px]"
+              data-testid="intensity-value"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              {intensityPercent}%
+            </span>
+            <PressableButton
+              data-testid="split-toggle"
+              aria-pressed={darkroom.splitEnabled}
+              onClick={() => {
+                toggleSplitEnabled()
+                pulseBadgesRef.current()
+              }}
+              className="rounded-full border px-2.5 py-1 text-[11px] tracking-[0.08em] uppercase"
+              transition={SPRING_SNAPPY}
+              style={{
+                color: darkroom.splitEnabled ? 'var(--text-primary)' : 'var(--text-secondary)',
+                borderColor: 'var(--border-strong)',
+                backgroundColor: darkroom.splitEnabled ? 'var(--bg-active)' : 'var(--bg-elevated)',
+              }}
+            >
+              Split
+            </PressableButton>
+          </motion.div>
+        ) : null}
       </div>
     </main>
   )

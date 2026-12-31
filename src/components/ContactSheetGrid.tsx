@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { AnimatePresence } from 'motion/react'
 import {
   ORIGINAL_LOOK_KEY,
   buildContactSheetLooks,
@@ -25,14 +26,17 @@ import {
   toggleLutStar,
 } from '../store/darkroomStore'
 import { setGridSize, setViewMode, toggleBlindCompare } from '../store/uiStore'
+import { EmptyStateDropzone } from './EmptyStateDropzone'
+import { PressableButton } from './Pressable'
 
 const IDENTITY_LUT = createIdentityCubeLut(2, 'Original')
 
 export type ContactSheetGridProps = {
   onPaletteChange?: (graded: ImageData) => void
+  onOpenPhotoPicker: () => void
 }
 
-export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
+export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: ContactSheetGridProps) {
   const darkroom = useDarkroomStore()
   const { gridSize, blindCompare } = useUiStore()
   const rendererRef = useRef<LutWebGLRenderer | null>(null)
@@ -281,7 +285,7 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
     >
       <div
         data-testid="canvas-stage"
-        className="relative flex h-full w-full flex-col overflow-hidden rounded-sm border"
+        className="surface-specular relative flex h-full w-full flex-col overflow-hidden rounded-sm border"
         style={{
           borderColor: 'var(--border-subtle)',
           backgroundColor: 'var(--bg-panel)',
@@ -310,8 +314,7 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
               testId="grid-size-3"
               onSelect={() => setGridSize(3)}
             />
-            <button
-              type="button"
+            <PressableButton
               data-testid="blind-compare-toggle"
               aria-pressed={blindCompare}
               onClick={() => {
@@ -326,10 +329,9 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
               }}
             >
               Blind
-            </button>
+            </PressableButton>
             {blindCompare ? (
-              <button
-                type="button"
+              <PressableButton
                 data-testid="blind-compare-reveal"
                 onClick={() => setRevealed((current) => !current)}
                 className="rounded-sm border px-2 py-0.5 text-[11px]"
@@ -340,7 +342,7 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
                 }}
               >
                 {revealed ? 'Hide names' : 'Reveal'}
-              </button>
+              </PressableButton>
             ) : null}
           </div>
 
@@ -352,8 +354,7 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
             >
               {safePage + 1}/{pageCount}
             </span>
-            <button
-              type="button"
+            <PressableButton
               data-testid="contact-sheet-prev"
               disabled={safePage <= 0}
               onClick={() => setPage((current) => Math.max(0, current - 1))}
@@ -365,9 +366,8 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
               }}
             >
               Prev
-            </button>
-            <button
-              type="button"
+            </PressableButton>
+            <PressableButton
               data-testid="contact-sheet-next"
               disabled={safePage >= pageCount - 1}
               onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}
@@ -379,9 +379,8 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
               }}
             >
               Next
-            </button>
-            <button
-              type="button"
+            </PressableButton>
+            <PressableButton
               data-testid="contact-sheet-open-split"
               onClick={() => setViewMode('single')}
               className="rounded-sm border px-2 py-0.5 text-[11px]"
@@ -392,7 +391,7 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
               }}
             >
               Open Split
-            </button>
+            </PressableButton>
           </div>
         </div>
 
@@ -436,8 +435,7 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
                 onMouseEnter={() => setHoveredKey(look.key)}
                 onMouseLeave={() => setHoveredKey((current) => (current === look.key ? null : current))}
               >
-                <button
-                  type="button"
+                <PressableButton
                   data-testid={`contact-sheet-select-${look.key}`}
                   aria-pressed={active}
                   aria-label={look.title}
@@ -459,7 +457,7 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
                       objectPosition: 'center',
                     }}
                   />
-                </button>
+                </PressableButton>
 
                 <div className="flex h-7 shrink-0 items-center justify-between gap-2 px-2">
                   <span
@@ -471,19 +469,17 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
                   </span>
                   <div className="flex items-center gap-1">
                     {active ? (
-                      <button
-                        type="button"
+                      <PressableButton
                         data-testid={`contact-sheet-split-${look.key}`}
                         onClick={() => openLookInSplit(look)}
                         className="rounded-sm px-1.5 text-[10px] tracking-[0.08em] uppercase"
                         style={{ color: 'var(--text-secondary)' }}
                       >
                         Split
-                      </button>
+                      </PressableButton>
                     ) : null}
                     {look.key === ORIGINAL_LOOK_KEY ? null : (
-                      <button
-                        type="button"
+                      <PressableButton
                         data-testid={`contact-sheet-star-${look.key}`}
                         aria-label={look.starred ? `Unstar ${look.title}` : `Star ${look.title}`}
                         aria-pressed={look.starred}
@@ -499,7 +495,7 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
                         }}
                       >
                         {look.starred ? '★' : '☆'}
-                      </button>
+                      </PressableButton>
                     )}
                   </div>
                 </div>
@@ -508,7 +504,13 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
           })}
         </div>
 
-        {!darkroom.photoReady ? (
+        <AnimatePresence>
+          {!darkroom.photoUrl ? (
+            <EmptyStateDropzone key="empty-state" onOpenPhotoPicker={onOpenPhotoPicker} />
+          ) : null}
+        </AnimatePresence>
+
+        {darkroom.photoUrl && !darkroom.photoReady ? (
           <p
             className="pointer-events-none absolute inset-0 flex items-center justify-center text-[12px]"
             style={{ color: 'var(--text-muted)' }}
@@ -530,8 +532,7 @@ type GridSizeButtonProps = {
 
 function GridSizeButton({ label, active, testId, onSelect }: GridSizeButtonProps) {
   return (
-    <button
-      type="button"
+    <PressableButton
       data-testid={testId}
       aria-pressed={active}
       onClick={onSelect}
@@ -543,6 +544,6 @@ function GridSizeButton({ label, active, testId, onSelect }: GridSizeButtonProps
       }}
     >
       {label}
-    </button>
+    </PressableButton>
   )
 }

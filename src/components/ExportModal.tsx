@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import {
   clampJpegQuality,
   downloadBlob,
@@ -14,6 +15,8 @@ import {
 import { formatExifLine, type PhotoExif } from '../engine/exifReader'
 import type { PaletteSwatch } from '../engine/paletteExtractor'
 import type { CubeLut } from '../engine/cubeParser'
+import { PressableButton } from './Pressable'
+import { FADE_SCALE, SPRING_SNAPPY, SPRING_SURFACE } from './motionPresets'
 
 type ExportModalProps = {
   open: boolean
@@ -150,10 +153,6 @@ export function ExportModal({
     }
   }, [previewUrl])
 
-  if (!open) {
-    return null
-  }
-
   async function handleDownload(): Promise<void> {
     if (!photoUrl) {
       return
@@ -199,18 +198,30 @@ export function ExportModal({
   }
 
   return (
-    <div
+    <AnimatePresence>
+      {open ? (
+    <motion.div
+      key="export-modal"
       data-testid="export-modal"
       className="absolute inset-0 z-40 flex items-center justify-center p-6"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
       style={{ backgroundColor: 'rgba(20, 20, 20, 0.72)' }}
       onClick={onClose}
     >
-      <div
+      <motion.div
         role="dialog"
         aria-modal="true"
         aria-labelledby="export-modal-title"
-        className="flex max-h-full w-[min(920px,100%)] flex-col overflow-hidden rounded-sm border"
+        className="surface-specular flex max-h-full w-[min(920px,100%)] flex-col overflow-hidden rounded-sm border"
+        initial={FADE_SCALE.initial}
+        animate={FADE_SCALE.animate}
+        exit={FADE_SCALE.exit}
+        transition={SPRING_SURFACE}
         style={{
+          transformOrigin: 'top right',
           backgroundColor: 'var(--bg-panel)',
           borderColor: 'var(--border-strong)',
         }}
@@ -222,11 +233,10 @@ export function ExportModal({
           className="flex h-11 shrink-0 items-center justify-between border-b px-4"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
-          <h2 id="export-modal-title" className="text-[13px] tracking-[0.14em] uppercase">
+          <h2 id="export-modal-title" className="text-[12px] tracking-[0.18em] uppercase">
             Export
           </h2>
-          <button
-            type="button"
+          <PressableButton
             data-testid="export-modal-close"
             onClick={onClose}
             className="rounded-sm border px-2 py-0.5 text-[12px]"
@@ -237,7 +247,7 @@ export function ExportModal({
             }}
           >
             Close
-          </button>
+          </PressableButton>
         </div>
 
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.3fr)_280px] gap-4 overflow-hidden p-4">
@@ -364,8 +374,7 @@ export function ExportModal({
               </p>
             ) : null}
 
-            <button
-              type="button"
+            <PressableButton
               data-testid="export-download-button"
               disabled={busy || !photoUrl}
               onClick={() => {
@@ -379,11 +388,13 @@ export function ExportModal({
               }}
             >
               {busy ? 'Preparing…' : 'Download'}
-            </button>
+            </PressableButton>
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
+      ) : null}
+    </AnimatePresence>
   )
 }
 
@@ -396,19 +407,25 @@ type ModeButtonProps = {
 
 function ModeButton({ label, testId, active, onSelect }: ModeButtonProps) {
   return (
-    <button
-      type="button"
+    <PressableButton
       data-testid={testId}
       aria-pressed={active}
       onClick={onSelect}
-      className="flex-1 rounded-[2px] px-2 py-1 text-[12px]"
+      className="relative flex-1 rounded-[2px] px-2 py-1 text-[12px]"
       style={{
-        backgroundColor: active ? 'var(--bg-active)' : 'transparent',
         color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
       }}
     >
-      {label}
-    </button>
+      {active ? (
+        <motion.span
+          layoutId={`export-mode-${testId.startsWith('export-frame') ? 'frame' : 'kind'}`}
+          className="absolute inset-0 rounded-[2px]"
+          style={{ backgroundColor: 'var(--bg-active)' }}
+          transition={SPRING_SNAPPY}
+        />
+      ) : null}
+      <span className="relative z-10">{label}</span>
+    </PressableButton>
   )
 }
 

@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest'
+import chroma from 'chroma-js'
 import {
+  PALETTE_INK_DARK,
+  PALETTE_INK_LIGHT,
   PALETTE_SWATCH_COUNT,
+  contrastSafeInk,
   extractPaletteFromRgba,
   isPaletteHex,
   rgbToHex,
   serializePaletteCssVariables,
+  sortPalettePerceptually,
 } from '../../src/engine/paletteExtractor'
 
 function fillRect(
@@ -61,7 +66,10 @@ describe('paletteExtractor', () => {
       expect(swatch.hex).toBe(rgbToHex(swatch.rgb.r, swatch.rgb.g, swatch.rgb.b))
     }
 
-    expect(swatches[0]?.share ?? 0).toBeGreaterThanOrEqual(swatches[1]?.share ?? 0)
+    const lightness = swatches.map((swatch) => chroma(swatch.hex).oklch()[0] ?? 0)
+    for (let index = 1; index < lightness.length; index += 1) {
+      expect(lightness[index] ?? 0).toBeGreaterThanOrEqual(lightness[index - 1] ?? 0)
+    }
     const hexes = new Set(swatches.map((swatch) => swatch.hex))
     expect(hexes.size).toBeGreaterThanOrEqual(4)
   })
@@ -87,5 +95,23 @@ describe('paletteExtractor', () => {
     const serialized = serializePaletteCssVariables(swatches)
     expect(serialized).toContain('--palette-1:')
     expect(serialized.split('\n')).toHaveLength(5)
+  })
+
+  it('sorts swatches by OKLCH lightness and picks WCAG contrast-safe ink', () => {
+    const unsorted = extractPaletteFromRgba(
+      Uint8ClampedArray.from([
+        240, 240, 240, 255, 18, 18, 18, 255, 180, 40, 40, 255, 40, 90, 180, 255,
+      ]),
+      2,
+      2,
+    )
+    const sorted = sortPalettePerceptually(unsorted)
+    const lightness = sorted.map((swatch) => chroma(swatch.hex).oklch()[0] ?? 0)
+    expect(lightness).toEqual([...lightness].sort((left, right) => left - right))
+
+    expect(contrastSafeInk('#141414')).toBe(PALETTE_INK_LIGHT)
+    expect(contrastSafeInk('#E6E6E6')).toBe(PALETTE_INK_DARK)
+    expect(chroma.contrast('#141414', contrastSafeInk('#141414'))).toBeGreaterThanOrEqual(4.5)
+    expect(chroma.contrast('#E6E6E6', contrastSafeInk('#E6E6E6'))).toBeGreaterThanOrEqual(4.5)
   })
 })

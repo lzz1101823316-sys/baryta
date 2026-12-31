@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { emptyPhotoExif, readPhotoExif, type PhotoExif } from '../engine/exifReader'
 import {
   extractPaletteFromImageData,
@@ -16,6 +17,7 @@ import { LutSidebar } from './LutSidebar'
 import { PaletteStrip } from './PaletteStrip'
 import { SplitCanvas } from './SplitCanvas'
 import { TopToolbar } from './TopToolbar'
+import { SPRING_SURFACE } from './motionPresets'
 
 export function DarkroomShell() {
   useSamplePreview()
@@ -92,43 +94,81 @@ export function DarkroomShell() {
         }}
       />
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {zenMode ? null : (
-          <LutSidebar
-            lutInputRef={importer.lutInputRef}
-            onOpenLutPicker={importer.openLutPicker}
-            onLutDrop={importer.onLutDrop}
-            onLutFilesChosen={(files) => {
-              if (files) {
-                void importer.importCubeFiles(files)
-              }
-            }}
+        <AnimatePresence initial={false}>
+          {zenMode ? null : (
+            <motion.div
+              key="lut-rail"
+              initial={{ width: 0, opacity: 0 }}
+              animate={{ width: 220, opacity: 1 }}
+              exit={{ width: 0, opacity: 0 }}
+              transition={SPRING_SURFACE}
+              className="h-full shrink-0 overflow-hidden"
+            >
+              <LutSidebar
+                lutInputRef={importer.lutInputRef}
+                onOpenLutPicker={importer.openLutPicker}
+                onLutDrop={importer.onLutDrop}
+                onLutFilesChosen={(files) => {
+                  if (files) {
+                    void importer.importCubeFiles(files)
+                  }
+                }}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+        {viewMode === 'grid' ? (
+          <ContactSheetGrid
+            onPaletteChange={handlePaletteChange}
+            onOpenPhotoPicker={importer.openPhotoPicker}
+          />
+        ) : (
+          <SplitCanvas
+            onPaletteChange={handlePaletteChange}
+            onOpenPhotoPicker={importer.openPhotoPicker}
           />
         )}
-        {viewMode === 'grid' ? (
-          <ContactSheetGrid onPaletteChange={handlePaletteChange} />
-        ) : (
-          <SplitCanvas onPaletteChange={handlePaletteChange} />
-        )}
       </div>
-      {zenMode ? null : <PaletteStrip swatches={swatches} />}
-      {importer.windowDragActive ? (
-        <div
-          data-testid="window-drop-overlay"
-          className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"
-          style={{ backgroundColor: 'rgba(20, 20, 20, 0.55)' }}
-        >
-          <p
-            className="rounded-sm border px-4 py-3 text-[13px]"
-            style={{
-              color: 'var(--text-primary)',
-              borderColor: 'var(--border-strong)',
-              backgroundColor: 'var(--bg-panel)',
-            }}
+      <AnimatePresence initial={false}>
+        {zenMode ? null : (
+          <motion.div
+            key="palette-strip"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 52, opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={SPRING_SURFACE}
+            className="relative shrink-0 overflow-visible"
           >
-            Drop a photograph or .cube LUTs to import locally
-          </p>
-        </div>
-      ) : null}
+            <PaletteStrip swatches={swatches} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {importer.windowDragActive ? (
+          <motion.div
+            key="window-drop-overlay"
+            data-testid="window-drop-overlay"
+            className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+            style={{ backgroundColor: 'rgba(20, 20, 20, 0.55)' }}
+          >
+            <p
+              className="rounded-sm border px-4 py-3 text-[13px]"
+              style={{
+                color: 'var(--text-primary)',
+                borderColor: 'var(--border-strong)',
+                backgroundColor: 'var(--bg-panel)',
+                boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.04)',
+              }}
+            >
+              Drop a photograph or .cube LUTs to import locally
+            </p>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
       <ExportModal
         open={exportOpen}
         photoUrl={darkroom.photoUrl}

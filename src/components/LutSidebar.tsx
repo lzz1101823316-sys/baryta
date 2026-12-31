@@ -1,4 +1,5 @@
 import type { DragEvent, RefObject } from 'react'
+import { motion } from 'motion/react'
 import { DARKROOM_LAYOUT } from '../engine/layout'
 import { useDarkroomStore } from '../hooks/useDarkroomStore'
 import {
@@ -7,6 +8,8 @@ import {
   setStarredOnly,
   toggleLutStar,
 } from '../store/darkroomStore'
+import { PressableButton } from './Pressable'
+import { SPRING_SNAPPY } from './motionPresets'
 
 type LutSidebarProps = {
   lutInputRef: RefObject<HTMLInputElement | null>
@@ -27,7 +30,7 @@ export function LutSidebar({
   return (
     <aside
       data-testid="zone-lut-rail"
-      className="flex shrink-0 flex-col border-r"
+      className="surface-specular flex h-full shrink-0 flex-col border-r"
       style={{
         width: DARKROOM_LAYOUT.lutRailWidthPx,
         backgroundColor: 'var(--bg-panel)',
@@ -35,7 +38,7 @@ export function LutSidebar({
       }}
     >
       <div
-        className="flex h-9 items-center justify-between border-b px-3 text-[11px] tracking-[0.14em] uppercase"
+        className="flex h-9 items-center justify-between border-b px-3 text-[11px] tracking-[0.16em] uppercase"
         style={{
           color: 'var(--text-muted)',
           borderColor: 'var(--border-subtle)',
@@ -56,8 +59,7 @@ export function LutSidebar({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3">
-        <button
-          type="button"
+        <PressableButton
           data-testid="lut-dropzone"
           onClick={onOpenLutPicker}
           onDragOver={(event) => {
@@ -69,6 +71,7 @@ export function LutSidebar({
           style={{
             borderColor: 'var(--border-strong)',
             backgroundColor: 'var(--bg-canvas)',
+            boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.04)',
           }}
         >
           <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
@@ -77,7 +80,7 @@ export function LutSidebar({
           <p className="mt-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
             or click to batch import
           </p>
-        </button>
+        </PressableButton>
         <input
           ref={lutInputRef}
           data-testid="lut-file-input"
@@ -92,20 +95,12 @@ export function LutSidebar({
         />
 
         <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto" data-testid="sample-lut-list">
-          <button
-            type="button"
-            data-testid="original-lut"
-            aria-pressed={darkroom.selectedLutId === null}
-            onClick={() => selectLut(null)}
-            className="rounded-sm border px-2.5 py-2 text-left text-[12px]"
-            style={{
-              color: darkroom.selectedLutId === null ? 'var(--text-primary)' : 'var(--text-secondary)',
-              borderColor: darkroom.selectedLutId === null ? 'var(--border-strong)' : 'var(--border-subtle)',
-              backgroundColor: darkroom.selectedLutId === null ? 'var(--bg-active)' : 'var(--bg-elevated)',
-            }}
-          >
-            Original (No LUT)
-          </button>
+          <LutRow
+            testId="original-lut"
+            title="Original (No LUT)"
+            active={darkroom.selectedLutId === null}
+            onSelect={() => selectLut(null)}
+          />
 
           {visibleLuts.map((entry) => {
             const active = entry.id === darkroom.selectedLutId
@@ -114,22 +109,13 @@ export function LutSidebar({
                 key={entry.id}
                 className="flex items-stretch gap-1"
               >
-                <button
-                  type="button"
-                  data-testid={`sample-lut-${entry.id}`}
-                  aria-pressed={active}
-                  onClick={() => selectLut(entry.id)}
-                  className="min-w-0 flex-1 rounded-sm border px-2.5 py-2 text-left text-[12px]"
-                  style={{
-                    color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
-                    borderColor: active ? 'var(--border-strong)' : 'var(--border-subtle)',
-                    backgroundColor: active ? 'var(--bg-active)' : 'var(--bg-elevated)',
-                  }}
-                >
-                  {entry.title}
-                </button>
-                <button
-                  type="button"
+                <LutRow
+                  testId={`sample-lut-${entry.id}`}
+                  title={entry.title}
+                  active={active}
+                  onSelect={() => selectLut(entry.id)}
+                />
+                <PressableButton
                   data-testid={`lut-star-${entry.id}`}
                   aria-label={entry.starred ? `Unstar ${entry.title}` : `Star ${entry.title}`}
                   aria-pressed={entry.starred}
@@ -142,7 +128,7 @@ export function LutSidebar({
                   }}
                 >
                   {entry.starred ? '★' : '☆'}
-                </button>
+                </PressableButton>
               </div>
             )
           })}
@@ -165,5 +151,38 @@ export function LutSidebar({
         )}
       </div>
     </aside>
+  )
+}
+
+type LutRowProps = {
+  testId: string
+  title: string
+  active: boolean
+  onSelect: () => void
+}
+
+function LutRow({ testId, title, active, onSelect }: LutRowProps) {
+  return (
+    <PressableButton
+      data-testid={testId}
+      aria-pressed={active}
+      onClick={onSelect}
+      className="relative min-w-0 flex-1 rounded-sm border px-2.5 py-2 text-left text-[12px]"
+      style={{
+        color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
+        borderColor: active ? 'var(--border-strong)' : 'var(--border-subtle)',
+        backgroundColor: active ? 'var(--bg-active)' : 'var(--bg-elevated)',
+      }}
+    >
+      {active ? (
+        <motion.span
+          layoutId="lut-rail-active"
+          className="absolute top-1.5 bottom-1.5 left-0 w-[2px] rounded-full"
+          style={{ backgroundColor: 'var(--text-primary)' }}
+          transition={SPRING_SNAPPY}
+        />
+      ) : null}
+      {title}
+    </PressableButton>
   )
 }

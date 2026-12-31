@@ -1,4 +1,8 @@
+import chroma from 'chroma-js'
+
 export const PALETTE_SWATCH_COUNT = 5
+export const PALETTE_INK_DARK = '#141414'
+export const PALETTE_INK_LIGHT = '#E6E6E6'
 const KMEANS_ITERATIONS = 8
 const HEX_COLOR = /^#[0-9A-F]{6}$/
 
@@ -37,6 +41,19 @@ export function serializePaletteCssVariables(swatches: readonly PaletteSwatch[])
   return swatches
     .map((swatch, index) => `--palette-${index + 1}: ${swatch.hex};`)
     .join('\n')
+}
+
+export function contrastSafeInk(hex: string): string {
+  const darkContrast = chroma.contrast(hex, PALETTE_INK_DARK)
+  const lightContrast = chroma.contrast(hex, PALETTE_INK_LIGHT)
+  return darkContrast >= lightContrast ? PALETTE_INK_DARK : PALETTE_INK_LIGHT
+}
+
+export function sortPalettePerceptually(swatches: readonly PaletteSwatch[]): PaletteSwatch[] {
+  return swatches
+    .slice()
+    .sort((left, right) => compareOklch(left.hex, right.hex))
+    .map((swatch, order) => ({ ...swatch, order }))
 }
 
 export function extractPaletteFromRgba(
@@ -79,7 +96,7 @@ function clusterPixels(pixels: Pixel[], count: number): PaletteSwatch[] {
     .sort((left, right) => right.share - left.share)
 
   const swatches = ranked.map((entry, order) => toSwatch(entry.centroid, entry.share, order))
-  return padSwatches(swatches, swatchCount)
+  return sortPalettePerceptually(padSwatches(swatches, swatchCount))
 }
 
 function medianCut(pixels: Pixel[], count: number): ColorBox[] {
@@ -320,4 +337,25 @@ function clampByte(value: number): number {
 
 function toHexByte(value: number): string {
   return clampByte(value).toString(16).padStart(2, '0').toUpperCase()
+}
+
+function compareOklch(leftHex: string, rightHex: string): number {
+  const left = readOklch(leftHex)
+  const right = readOklch(rightHex)
+  if (left.lightness !== right.lightness) {
+    return left.lightness - right.lightness
+  }
+  if (left.chroma !== right.chroma) {
+    return left.chroma - right.chroma
+  }
+  return left.hue - right.hue
+}
+
+function readOklch(hex: string): { lightness: number; chroma: number; hue: number } {
+  const [lightness, chromaValue, hue] = chroma(hex).oklch()
+  return {
+    lightness: Number.isFinite(lightness) ? lightness : 0,
+    chroma: Number.isFinite(chromaValue) ? chromaValue : 0,
+    hue: Number.isFinite(hue) ? hue : 0,
+  }
 }

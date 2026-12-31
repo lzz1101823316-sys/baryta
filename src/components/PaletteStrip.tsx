@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react'
+import { motion } from 'motion/react'
 import { DARKROOM_LAYOUT } from '../engine/layout'
 import {
+  contrastSafeInk,
   isPaletteHex,
   serializePaletteCssVariables,
   type PaletteSwatch,
 } from '../engine/paletteExtractor'
 import { serializeDesignTokens } from '../engine/tokens'
 import { useUiStore } from '../hooks/useUiStore'
+import { CopyToast } from './CopyToast'
+import { PressableButton } from './Pressable'
+import { SPRING_SNAPPY } from './motionPresets'
 
 type PaletteStripProps = {
   swatches: readonly PaletteSwatch[]
@@ -15,6 +20,7 @@ type PaletteStripProps = {
 export function PaletteStrip({ swatches }: PaletteStripProps) {
   const { paletteReady } = useUiStore()
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
 
   useEffect(() => {
     if (!copiedKey) {
@@ -23,6 +29,7 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
 
     const timer = window.setTimeout(() => {
       setCopiedKey(null)
+      setToast(null)
     }, 1200)
 
     return () => {
@@ -30,9 +37,10 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
     }
   }, [copiedKey])
 
-  async function copyText(value: string, key: string): Promise<void> {
+  async function copyText(value: string, key: string, confirmation: string): Promise<void> {
     await navigator.clipboard.writeText(value).catch(() => undefined)
     setCopiedKey(key)
+    setToast(confirmation)
   }
 
   const visibleSwatches = paletteReady ? swatches.slice(0, 5) : []
@@ -40,16 +48,17 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
   return (
     <footer
       data-testid="zone-palette"
-      className="flex shrink-0 items-center justify-between gap-3 border-t px-3"
+      className="surface-specular relative flex shrink-0 items-center justify-between gap-3 border-t px-3"
       style={{
         height: DARKROOM_LAYOUT.paletteStripHeightPx,
         backgroundColor: 'var(--bg-panel)',
         borderColor: 'var(--border-subtle)',
       }}
     >
+      <CopyToast message={toast} />
       <div className="flex min-w-0 items-center gap-3">
         <span
-          className="text-[11px] tracking-[0.14em] uppercase"
+          className="text-[11px] tracking-[0.16em] uppercase"
           style={{ color: 'var(--text-muted)' }}
         >
           Palette
@@ -59,15 +68,15 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
             ? visibleSwatches.map((swatch, index) => {
                 const hex = isPaletteHex(swatch.hex) ? swatch.hex : '#141414'
                 const copied = copiedKey === `swatch-${index}`
+                const ink = contrastSafeInk(hex)
                 return (
-                  <button
+                  <PressableButton
                     key={`${hex}-${index}`}
-                    type="button"
                     data-testid={`palette-swatch-${index}`}
                     data-hex={hex}
                     title={`Copy ${hex}`}
                     onClick={() => {
-                      void copyText(hex, `swatch-${index}`)
+                      void copyText(hex, `swatch-${index}`, `Copied ${hex}`)
                     }}
                     className="flex items-center gap-1.5 rounded-[2px] border px-1 py-0.5"
                     style={{
@@ -75,14 +84,23 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
                       backgroundColor: 'var(--bg-elevated)',
                     }}
                   >
-                    <span
+                    <motion.span
                       aria-hidden="true"
-                      className="h-5 w-5 rounded-[2px] border"
+                      className="relative flex h-7 w-[62px] items-center justify-center overflow-hidden rounded-[2px] border"
+                      animate={copied ? { scale: 1.04 } : { scale: 1 }}
+                      transition={SPRING_SNAPPY}
                       style={{
                         backgroundColor: hex,
                         borderColor: 'var(--border-strong)',
                       }}
-                    />
+                    >
+                      <span
+                        className="font-mono-num text-[9px] tracking-tight"
+                        style={{ color: ink }}
+                      >
+                        {hex}
+                      </span>
+                    </motion.span>
                     <span
                       data-testid={`palette-hex-${index}`}
                       className="font-mono-num text-[11px]"
@@ -90,7 +108,7 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
                     >
                       {copied ? 'Copied' : hex}
                     </span>
-                  </button>
+                  </PressableButton>
                 )
               })
             : Array.from({ length: 5 }, (_, index) => (
@@ -114,12 +132,11 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        <button
-          type="button"
+        <PressableButton
           data-testid="copy-palette"
           disabled={!paletteReady}
           onClick={() => {
-            void copyText(serializePaletteCssVariables(visibleSwatches), 'palette')
+            void copyText(serializePaletteCssVariables(visibleSwatches), 'palette', 'Copied palette')
           }}
           className="rounded-sm border px-3 py-1 text-[12px]"
           style={{
@@ -129,12 +146,11 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
           }}
         >
           {copiedKey === 'palette' ? 'Copied' : 'Copy Palette'}
-        </button>
-        <button
-          type="button"
+        </PressableButton>
+        <PressableButton
           data-testid="copy-tokens"
           onClick={() => {
-            void copyText(serializeDesignTokens(), 'tokens')
+            void copyText(serializeDesignTokens(), 'tokens', 'Copied tokens')
           }}
           className="rounded-sm border px-3 py-1 text-[12px]"
           style={{
@@ -144,7 +160,7 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
           }}
         >
           {copiedKey === 'tokens' ? 'Copied' : 'Copy Tokens'}
-        </button>
+        </PressableButton>
       </div>
     </footer>
   )
