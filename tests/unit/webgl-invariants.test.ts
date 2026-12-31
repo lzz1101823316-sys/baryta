@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const RENDERER_SOURCE = readFileSync(join(process.cwd(), 'src/engine/webglRenderer.ts'), 'utf8')
+const SPLIT_SOURCE = readFileSync(join(process.cwd(), 'src/components/SplitCanvas.tsx'), 'utf8')
 
 describe('WebGL2 renderer invariants', () => {
   it('uploads 3D LUT textures as RGBA16F FLOAT with LINEAR filtering and clamp-to-edge', () => {
@@ -52,5 +53,15 @@ describe('WebGL2 renderer invariants', () => {
   it('bootstraps a 2x2x2 identity LUT and guards MAX_TEXTURE_SIZE', () => {
     expect(RENDERER_SOURCE).toContain('createIdentityCubeLut(2')
     expect(RENDERER_SOURCE).toContain('MAX_TEXTURE_SIZE')
+  })
+
+  it('refuses to boot a renderer on a lost WebGL2 context', () => {
+    expect(RENDERER_SOURCE).toContain('gl.isContextLost()')
+  })
+
+  it('creates a fresh SplitCanvas WebGL canvas on every mount', () => {
+    expect(SPLIT_SOURCE).toContain("document.createElement('canvas')")
+    expect(SPLIT_SOURCE).toContain('canvas.remove()')
+    expect(SPLIT_SOURCE).toContain('rendererRef.current?.dispose()')
   })
 })

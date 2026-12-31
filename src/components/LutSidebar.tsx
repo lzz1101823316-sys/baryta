@@ -155,7 +155,7 @@ export function LutSidebar({
         </div>
 
         {darkroom.error ? (
-          <p data-testid="darkroom-error" className="text-[12px] leading-5" style={{ color: 'var(--status-error)' }}>
+          <p data-testid="darkroom-error-rail" className="text-[12px] leading-5" style={{ color: 'var(--status-error)' }}>
             {darkroom.error}
           </p>
         ) : (

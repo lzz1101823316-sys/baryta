@@ -148,7 +148,7 @@ describe('single-context contact sheet painting', () => {
     expect(GRID_SOURCE).not.toContain('getContext(\'webgl2\'')
 
     const imageEffect = GRID_SOURCE.slice(
-      GRID_SOURCE.indexOf('.decode()'),
+      GRID_SOURCE.indexOf('decodePhotoUrl(darkroom.photoUrl)'),
       GRID_SOURCE.indexOf('}, [darkroom.photoUrl])'),
     )
     expect(imageEffect).toContain('renderer.setImage(image)')

@@ -109,6 +109,10 @@ export class LutWebGLRenderer {
       throw new Error('WebGL2 is required for Baryta LUT preview.')
     }
 
+    if (gl.isContextLost()) {
+      throw new Error('WebGL2 context was lost. Reload Baryta and try again.')
+    }
+
     this.canvas = canvas
     this.gl = gl
     this.program = compileProgram(gl, VERTEX_SHADER, FRAGMENT_SHADER)

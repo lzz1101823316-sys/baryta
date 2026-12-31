@@ -1,5 +1,6 @@
 import type { RefObject } from 'react'
 import { DARKROOM_LAYOUT } from '../engine/layout'
+import { PHOTO_FILE_ACCEPT } from '../hooks/localFiles'
 import { useUiStore } from '../hooks/useUiStore'
 import { setViewMode } from '../store/uiStore'
 
@@ -67,7 +68,7 @@ export function TopToolbar({
           ref={photoInputRef}
           data-testid="photo-file-input"
           type="file"
-          accept="image/*"
+          accept={PHOTO_FILE_ACCEPT}
           className="hidden"
           onChange={(event) => {
             onPhotoChosen(event.target.files?.[0] ?? null)

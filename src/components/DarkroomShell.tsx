@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { emptyPhotoExif, readPhotoExif, type PhotoExif } from '../engine/exifReader'
+import { DARKROOM_LAYOUT } from '../engine/layout'
 import {
   extractPaletteFromImageData,
   type PaletteSwatch,
@@ -84,7 +85,7 @@ export function DarkroomShell() {
         onOpenPhotoPicker={importer.openPhotoPicker}
         onPhotoChosen={(file) => {
           if (file) {
-            importer.importPhotoFile(file)
+            void importer.importPhotoFile(file)
           }
         }}
         onExport={() => {
@@ -111,6 +112,21 @@ export function DarkroomShell() {
         )}
       </div>
       {zenMode ? null : <PaletteStrip swatches={swatches} />}
+      {darkroom.error ? (
+        <div
+          data-testid="darkroom-error"
+          role="alert"
+          className="pointer-events-none absolute left-1/2 z-40 max-w-[min(560px,calc(100%-48px))] -translate-x-1/2 rounded-sm border px-3 py-2 text-center text-[12px] leading-5"
+          style={{
+            top: DARKROOM_LAYOUT.toolbarHeightPx + 12,
+            color: 'var(--status-error)',
+            borderColor: 'var(--border-strong)',
+            backgroundColor: 'var(--bg-panel)',
+          }}
+        >
+          {darkroom.error}
+        </div>
+      ) : null}
       {importer.windowDragActive ? (
         <div
           data-testid="window-drop-overlay"
