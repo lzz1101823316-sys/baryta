@@ -98,6 +98,7 @@ export function ExportModal({
                 lutTitle,
                 intensityPercent,
                 exifLine,
+                photoFileName,
                 frame,
                 maxEdge: 960,
               })
@@ -144,7 +145,7 @@ export function ExportModal({
     return () => {
       cancelled = true
     }
-  }, [open, photoUrl, lut, intensity, mode, swatches, lutTitle, intensityPercent, exifLine, frame])
+  }, [open, photoUrl, lut, intensity, mode, swatches, lutTitle, intensityPercent, exifLine, photoFileName, frame])
 
   useEffect(() => {
     return () => {
@@ -175,6 +176,7 @@ export function ExportModal({
                 lutTitle,
                 intensityPercent,
                 exifLine,
+                photoFileName,
                 frame,
               },
               format,
@@ -240,7 +242,7 @@ export function ExportModal({
           <PressableButton
             data-testid="export-modal-close"
             onClick={onClose}
-            className="btn-secondary px-2 py-0.5 text-[12px]"
+            className="btn-secondary px-2 py-1 text-[12px]"
             style={{
               color: 'var(--text-secondary)',
             }}
@@ -298,7 +300,7 @@ export function ExportModal({
                 onChange={(event) => {
                   setFormat(event.target.value === 'jpeg' ? 'jpeg' : 'png')
                 }}
-                className="rounded-[8px] border px-2 py-1"
+                className="rounded-[8px] border px-2 py-1 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-amber)]"
                 style={{
                   color: 'var(--text-primary)',
                   borderColor: 'var(--border-strong)',
@@ -346,25 +348,23 @@ export function ExportModal({
               </div>
             ) : null}
 
-            <div className="rounded-[10px] border p-3" style={{ borderColor: 'var(--border-subtle)' }}>
-              <p className="text-[11px] tracking-[0.08em]" style={{ color: 'var(--text-secondary)' }}>
+            <div
+              className="overflow-hidden rounded-[8px] border"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            >
+              <p
+                className="border-b px-3 py-2 text-[11px]"
+                style={{
+                  color: 'var(--text-secondary)',
+                  borderColor: 'var(--border-subtle)',
+                }}
+              >
                 当前调色
               </p>
-              <p className="mt-1.5 text-[13px]" data-testid="export-lut-title" style={{ color: 'var(--text-primary)' }}>
-                {lutTitle} · {intensityPercent}%
-              </p>
-              <p
-                className="mt-2 text-[12px] leading-5"
-                data-testid="export-exif-line"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                {exifLine}
-              </p>
-              {photoFileName ? (
-                <p className="mt-1 truncate text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-                  {photoFileName}
-                </p>
-              ) : null}
+              <SpecRow label="预设" testId="export-lut-title" value={lutTitle} />
+              <SpecRow label="强度" value={`${intensityPercent}%`} numeric />
+              <SpecRow label="原图" value={photoFileName ?? '—'} />
+              <SpecRow label="EXIF" testId="export-exif-line" value={exifLine} last />
             </div>
 
             {error ? (
@@ -397,6 +397,35 @@ type ModeButtonProps = {
   testId: string
   active: boolean
   onSelect: () => void
+}
+
+type SpecRowProps = {
+  label: string
+  value: string
+  testId?: string
+  numeric?: boolean
+  last?: boolean
+}
+
+function SpecRow({ label, value, testId, numeric = false, last = false }: SpecRowProps) {
+  return (
+    <div
+      className={`grid grid-cols-[40px_minmax(0,1fr)] items-baseline gap-3 px-3 py-2 ${last ? '' : 'border-b'}`}
+      style={{ borderColor: 'var(--border-subtle)' }}
+    >
+      <span className="text-[11px] leading-5" style={{ color: 'var(--text-secondary)' }}>
+        {label}
+      </span>
+      <span
+        data-testid={testId}
+        className={`truncate text-right text-[12px] leading-5 ${numeric ? 'font-mono-num tabular-nums' : ''}`}
+        style={{ color: 'var(--text-primary)' }}
+        title={value}
+      >
+        {value}
+      </span>
+    </div>
+  )
 }
 
 function ModeButton({ label, testId, active, onSelect }: ModeButtonProps) {
