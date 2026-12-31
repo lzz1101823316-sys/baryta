@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { parseCubeFile } from '../engine/cubeParser'
 import { SAMPLE_LUTS, SAMPLE_PHOTO_URL } from '../samples'
 import {
+  getDarkroomState,
   setDarkroomError,
   setLoadedLuts,
   setPhoto,
@@ -27,6 +28,7 @@ export function useSamplePreview(): void {
               id: sample.id,
               title: lut.title || sample.title,
               lut,
+              starred: false,
             } satisfies LoadedLut
           }),
         )
@@ -35,10 +37,15 @@ export function useSamplePreview(): void {
           return
         }
 
-        const firstLut = lutResults[0]
-        setLoadedLuts(lutResults, firstLut?.id ?? null)
-        setPhoto(SAMPLE_PHOTO_URL)
-        setPhotoLoaded(true)
+        const current = getDarkroomState()
+        if (current.luts.length === 0) {
+          const firstLut = lutResults[0]
+          setLoadedLuts(lutResults, firstLut?.id ?? null)
+        }
+        if (!current.photoUrl) {
+          setPhoto(SAMPLE_PHOTO_URL, false)
+          setPhotoLoaded(true)
+        }
       } catch (error) {
         if (cancelled) {
           return

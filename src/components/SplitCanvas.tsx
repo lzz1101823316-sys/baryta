@@ -1,0 +1,486 @@
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { DARKROOM_LAYOUT } from '../engine/layout'
+import { createIdentityCubeLut } from '../engine/lutSample'
+import { LutWebGLRenderer } from '../engine/webglRenderer'
+import { useDarkroomStore } from '../hooks/useDarkroomStore'
+import { shouldIgnoreShortcut } from '../hooks/shortcutGuards'
+import { useUiStore } from '../hooks/useUiStore'
+import {
+  getDarkroomState,
+  getSelectedLut,
+  nudgeIntensity,
+  setDarkroomError,
+  setIntensity,
+  setShowOriginal,
+  setSplitPos,
+  subscribeDarkroomStore,
+  toggleSplitEnabled,
+} from '../store/darkroomStore'
+
+const IDENTITY_LUT = createIdentityCubeLut(2, 'Original')
+const BADGE_FADE_MS = 1200
+
+export type SplitCanvasProps = {
+  onPaletteChange?: (image: HTMLImageElement) => void
+}
+
+export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
+  const { viewMode } = useUiStore()
+  const darkroom = useDarkroomStore()
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const stageRef = useRef<HTMLDivElement | null>(null)
+  const rendererRef = useRef<LutWebGLRenderer | null>(null)
+  const imageRef = useRef<HTMLImageElement | null>(null)
+  const uploadedLutIdRef = useRef<string | null | undefined>(undefined)
+  const onPaletteChangeRef = useRef(onPaletteChange)
+  const viewRef = useRef({
+    intensity: darkroom.intensity,
+    splitEnabled: darkroom.splitEnabled,
+    splitPos: darkroom.splitPos,
+    showOriginal: darkroom.showOriginal,
+  })
+  const badgeTimerRef = useRef<number | null>(null)
+  const draggingRef = useRef(false)
+  const [badgesVisible, setBadgesVisible] = useState(false)
+  const [dragging, setDragging] = useState(false)
+  const pulseBadgesRef = useRef<() => void>(() => {})
+  const renderViewRef = useRef<() => void>(() => {})
+  const applyGradeRef = useRef<(notifyPalette: boolean) => void>(() => {})
+
+  const selectedLut = getSelectedLut(darkroom)
+  const intensityPercent = Math.round(darkroom.intensity * 100)
+  const gradedLabel = selectedLut
+    ? `${selectedLut.title} · ${intensityPercent}%`
+    : `Original · ${intensityPercent}%`
+
+  function pulseBadges(): void {
+    setBadgesVisible(true)
+    if (badgeTimerRef.current !== null) {
+      window.clearTimeout(badgeTimerRef.current)
+    }
+    badgeTimerRef.current = window.setTimeout(() => {
+      setBadgesVisible(false)
+      badgeTimerRef.current = null
+    }, BADGE_FADE_MS)
+  }
+
+  function renderView(): void {
+    const renderer = rendererRef.current
+    if (!renderer || !imageRef.current) {
+      return
+    }
+
+    const view = viewRef.current
+    try {
+      renderer.render({
+        intensity: view.intensity,
+        splitPos: view.splitEnabled ? view.splitPos : 0,
+        showOriginal: view.showOriginal,
+      })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'WebGL2 render failed.'
+      setDarkroomError(message)
+    }
+  }
+
+  function applyGrade(notifyPalette: boolean): void {
+    const renderer = rendererRef.current
+    const image = imageRef.current
+    if (!renderer || !image) {
+      return
+    }
+
+    try {
+      renderer.setImage(image)
+      const selected = getSelectedLut()
+      renderer.setLut(selected ? selected.lut : IDENTITY_LUT)
+      uploadedLutIdRef.current = selected?.id ?? null
+      renderView()
+      if (notifyPalette) {
+        onPaletteChangeRef.current?.(image)
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'WebGL2 render failed.'
+      setDarkroomError(message)
+    }
+  }
+
+  useEffect(() => {
+    onPaletteChangeRef.current = onPaletteChange
+  }, [onPaletteChange])
+
+  useEffect(() => {
+    viewRef.current = {
+      intensity: darkroom.intensity,
+      splitEnabled: darkroom.splitEnabled,
+      splitPos: darkroom.splitPos,
+      showOriginal: darkroom.showOriginal,
+    }
+    pulseBadgesRef.current = pulseBadges
+    renderViewRef.current = renderView
+    applyGradeRef.current = applyGrade
+  })
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) {
+      return
+    }
+
+    try {
+      rendererRef.current = new LutWebGLRenderer(canvas)
+      applyGradeRef.current(false)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'WebGL2 renderer failed to start.'
+      setDarkroomError(message)
+    }
+
+    return () => {
+      rendererRef.current?.dispose()
+      rendererRef.current = null
+      if (badgeTimerRef.current !== null) {
+        window.clearTimeout(badgeTimerRef.current)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!darkroom.photoUrl) {
+      return
+    }
+
+    let cancelled = false
+    const image = new Image()
+    image.decoding = 'async'
+    image.src = darkroom.photoUrl
+
+    image
+      .decode()
+      .then(() => {
+        if (cancelled) {
+          return
+        }
+        imageRef.current = image
+        applyGradeRef.current(true)
+      })
+      .catch((error: unknown) => {
+        if (cancelled) {
+          return
+        }
+        const message = error instanceof Error ? error.message : 'Failed to decode the photograph.'
+        setDarkroomError(message)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [darkroom.photoUrl])
+
+  useEffect(() => {
+    const renderer = rendererRef.current
+    if (!renderer || !imageRef.current) {
+      return
+    }
+
+    const selected = getSelectedLut()
+    const nextLutId = selected?.id ?? null
+    if (uploadedLutIdRef.current !== nextLutId) {
+      try {
+        renderer.setLut(selected ? selected.lut : IDENTITY_LUT)
+        uploadedLutIdRef.current = nextLutId
+        onPaletteChangeRef.current?.(imageRef.current)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'WebGL2 LUT upload failed.'
+        setDarkroomError(message)
+        return
+      }
+    }
+
+    renderViewRef.current()
+  }, [darkroom.intensity, darkroom.selectedLutId, darkroom.luts])
+
+  useEffect(() => {
+    renderViewRef.current()
+  }, [darkroom.splitEnabled, darkroom.splitPos, darkroom.showOriginal])
+
+  useEffect(() => {
+    let previous = getDarkroomState()
+    return subscribeDarkroomStore(() => {
+      const next = getDarkroomState()
+      if (
+        next.selectedLutId !== previous.selectedLutId ||
+        next.intensity !== previous.intensity ||
+        next.splitEnabled !== previous.splitEnabled ||
+        next.showOriginal !== previous.showOriginal
+      ) {
+        pulseBadgesRef.current()
+      }
+      previous = next
+    })
+  }, [])
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent): void {
+      if (shouldIgnoreShortcut(event)) {
+        return
+      }
+
+      if (event.code === 'Space') {
+        event.preventDefault()
+        if (!event.repeat) {
+          setShowOriginal(true)
+          pulseBadgesRef.current()
+        }
+        return
+      }
+
+      if (event.key === '\\') {
+        event.preventDefault()
+        toggleSplitEnabled()
+        pulseBadgesRef.current()
+        return
+      }
+
+      if (event.code === 'BracketLeft' || event.code === 'BracketRight') {
+        event.preventDefault()
+        const step = event.shiftKey ? 0.01 : 0.1
+        const direction = event.code === 'BracketLeft' ? -1 : 1
+        nudgeIntensity(direction * step)
+        pulseBadgesRef.current()
+      }
+    }
+
+    function onKeyUp(event: KeyboardEvent): void {
+      if (event.code === 'Space') {
+        setShowOriginal(false)
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keyup', onKeyUp)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
+      setShowOriginal(false)
+    }
+  }, [])
+
+  function updateSplitFromPointer(clientX: number): void {
+    const stage = stageRef.current
+    if (!stage) {
+      return
+    }
+
+    const rect = stage.getBoundingClientRect()
+    if (rect.width <= 0) {
+      return
+    }
+
+    setSplitPos((clientX - rect.left) / rect.width)
+  }
+
+  function onSplitPointerDown(event: ReactPointerEvent<HTMLDivElement>): void {
+    event.preventDefault()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    draggingRef.current = true
+    setDragging(true)
+    pulseBadgesRef.current()
+    updateSplitFromPointer(event.clientX)
+  }
+
+  function onSplitPointerMove(event: ReactPointerEvent<HTMLDivElement>): void {
+    if (!draggingRef.current) {
+      return
+    }
+    event.preventDefault()
+    pulseBadgesRef.current()
+    updateSplitFromPointer(event.clientX)
+  }
+
+  function onSplitPointerUp(event: ReactPointerEvent<HTMLDivElement>): void {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    draggingRef.current = false
+    setDragging(false)
+  }
+
+  const showSplitChrome = darkroom.splitEnabled && !darkroom.showOriginal && darkroom.photoReady
+  const splitPercent = `${darkroom.splitPos * 100}%`
+
+  return (
+    <main
+      data-testid="zone-canvas"
+      className="flex min-w-0 flex-1 items-center justify-center"
+      style={{
+        backgroundColor: 'var(--bg-canvas)',
+        padding: DARKROOM_LAYOUT.canvasBreathingRoomPx,
+      }}
+    >
+      <div
+        data-testid="canvas-stage"
+        className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-sm border"
+        style={{
+          borderColor: 'var(--border-subtle)',
+          backgroundColor: 'var(--bg-panel)',
+        }}
+      >
+        {viewMode === 'grid' ? (
+          <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+            Contact sheet lands in a later change.
+          </p>
+        ) : null}
+        <>
+            <div
+              ref={stageRef}
+              data-testid="split-stage"
+              className="relative inline-flex max-h-full max-w-full"
+              style={{ display: viewMode === 'grid' ? 'none' : 'inline-flex' }}
+            >
+              <canvas
+                ref={canvasRef}
+                data-testid="webgl-canvas"
+                className="block max-h-full max-w-full"
+                style={{
+                  width: 'auto',
+                  height: 'auto',
+                  maxWidth: '100%',
+                  maxHeight: '100%',
+                }}
+              />
+
+              {showSplitChrome ? (
+                <div
+                  data-testid="split-handle"
+                  role="slider"
+                  aria-label="Before and after split"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(darkroom.splitPos * 100)}
+                  className="absolute inset-y-0 z-10"
+                  style={{
+                    left: splitPercent,
+                    width: 24,
+                    marginLeft: -12,
+                    cursor: 'ew-resize',
+                    touchAction: 'none',
+                  }}
+                  onPointerDown={onSplitPointerDown}
+                  onPointerMove={onSplitPointerMove}
+                  onPointerUp={onSplitPointerUp}
+                  onPointerCancel={onSplitPointerUp}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 bottom-0 left-1/2"
+                    style={{
+                      width: 1,
+                      marginLeft: -0.5,
+                      backgroundColor: '#f2f2f2',
+                      boxShadow: '0 0 0 1px #141414',
+                    }}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-1/2 left-1/2 flex items-center justify-center rounded-full text-[11px]"
+                    style={{
+                      width: 24,
+                      height: 24,
+                      marginLeft: -12,
+                      marginTop: -12,
+                      color: '#141414',
+                      backgroundColor: '#f2f2f2',
+                      border: '1px solid #141414',
+                      boxShadow: '0 0 0 1px #f2f2f2',
+                    }}
+                  >
+                    ↔
+                  </span>
+                </div>
+              ) : null}
+
+              <div
+                data-testid="badge-original"
+                className="pointer-events-none absolute top-3 left-3 rounded-sm px-2 py-1 text-[10px] tracking-[0.16em] uppercase"
+                style={{
+                  color: 'var(--text-primary)',
+                  backgroundColor: 'rgba(20, 20, 20, 0.72)',
+                  opacity: badgesVisible || dragging || darkroom.showOriginal ? 1 : 0,
+                  transition: 'opacity 180ms ease',
+                }}
+              >
+                ORIGINAL
+              </div>
+              <div
+                data-testid="badge-graded"
+                className="pointer-events-none absolute top-3 right-3 rounded-sm px-2 py-1 text-[10px] tracking-[0.12em]"
+                style={{
+                  color: 'var(--text-primary)',
+                  backgroundColor: 'rgba(20, 20, 20, 0.72)',
+                  opacity: badgesVisible || dragging || darkroom.showOriginal ? 1 : 0,
+                  transition: 'opacity 180ms ease',
+                }}
+              >
+                {gradedLabel}
+              </div>
+            </div>
+
+            {!darkroom.photoReady ? (
+              <p className="absolute text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                Loading sample photograph…
+              </p>
+            ) : null}
+
+            <div
+              data-testid="intensity-capsule"
+              className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-full border px-3 py-2"
+              style={{
+                display: viewMode === 'grid' ? 'none' : 'flex',
+                backgroundColor: 'rgba(28, 28, 28, 0.82)',
+                borderColor: 'var(--border-strong)',
+              }}
+            >
+              <input
+                data-testid="intensity-slider"
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={intensityPercent}
+                aria-label="LUT intensity"
+                onChange={(event) => {
+                  setIntensity(Number(event.target.value) / 100)
+                }}
+                className="w-36"
+                style={{ accentColor: 'var(--text-secondary)' }}
+              />
+              <span
+                className="font-mono-num w-10 text-right text-[12px]"
+                data-testid="intensity-value"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                {intensityPercent}%
+              </span>
+              <button
+                type="button"
+                data-testid="split-toggle"
+                aria-pressed={darkroom.splitEnabled}
+                onClick={() => {
+                  toggleSplitEnabled()
+                  pulseBadgesRef.current()
+                }}
+                className="rounded-full border px-2.5 py-1 text-[11px] tracking-[0.08em] uppercase"
+                style={{
+                  color: darkroom.splitEnabled ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  borderColor: 'var(--border-strong)',
+                  backgroundColor: darkroom.splitEnabled ? 'var(--bg-active)' : 'var(--bg-elevated)',
+                }}
+              >
+                Split
+              </button>
+            </div>
+          </>
+      </div>
+    </main>
+  )
+}

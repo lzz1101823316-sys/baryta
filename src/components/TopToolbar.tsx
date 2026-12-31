@@ -1,8 +1,19 @@
+import type { RefObject } from 'react'
 import { DARKROOM_LAYOUT } from '../engine/layout'
 import { useUiStore } from '../hooks/useUiStore'
 import { setViewMode } from '../store/uiStore'
 
-export function TopToolbar() {
+type TopToolbarProps = {
+  photoInputRef: RefObject<HTMLInputElement | null>
+  onOpenPhotoPicker: () => void
+  onPhotoChosen: (file: File | null) => void
+}
+
+export function TopToolbar({
+  photoInputRef,
+  onOpenPhotoPicker,
+  onPhotoChosen,
+}: TopToolbarProps) {
   const { viewMode, photoLoaded } = useUiStore()
 
   return (
@@ -37,6 +48,30 @@ export function TopToolbar() {
         >
           100% Local · Zero Upload
         </span>
+        <button
+          type="button"
+          data-testid="open-photo-button"
+          onClick={onOpenPhotoPicker}
+          className="rounded-sm border px-3 py-1 text-[12px]"
+          style={{
+            color: 'var(--text-primary)',
+            borderColor: 'var(--border-strong)',
+            backgroundColor: 'var(--bg-elevated)',
+          }}
+        >
+          {photoLoaded ? 'Replace Photo' : 'Open Photo'}
+        </button>
+        <input
+          ref={photoInputRef}
+          data-testid="photo-file-input"
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(event) => {
+            onPhotoChosen(event.target.files?.[0] ?? null)
+            event.target.value = ''
+          }}
+        />
       </div>
 
       <div

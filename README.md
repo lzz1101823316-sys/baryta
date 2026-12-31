@@ -13,12 +13,14 @@ Baryta keeps every photograph and LUT on the local machine. There is no account,
 - Local-only workflow: `100% Local · Zero Upload`
 - Single and Grid view modes for upcoming LUT comparison
 - Built-in sample photograph with immediate graded preview
-- `.cube` 3D LUT parser and sample LUT selector
+- `.cube` 3D LUT parser, sample LUT selector, starred LUTs, and local batch `.cube` import
+- Whole-window photograph drag-and-drop plus Open Photo / Replace Photo
+- Before/After split compare with intensity capsule and darkroom keyboard shortcuts
 - WebGL2 preview canvas with intensity control (`RGBA16F`, linear filtering, half-texel sampling)
 - Palette strip with one-click design-token copy
 - Strict TypeScript engine boundary for parsing, sampling, and rendering
 
-Opening the app loads a local sample photograph and three bundled `.cube` LUTs. Split compare, contact-sheet grid, palette extraction, and export land in later changes.
+Opening the app loads a local sample photograph and three bundled `.cube` LUTs. Contact-sheet grid, palette extraction, and export land in later changes.
 
 ## Keyboard Shortcuts
 
@@ -26,6 +28,11 @@ Opening the app loads a local sample photograph and three bundled `.cube` LUTs. 
 | --- | --- |
 | `1` | Switch to Single view |
 | `2` | Switch to Grid view |
+| `←` / `→` or `↑` / `↓` | Switch LUTs |
+| `Tab` | Toggle Zen mode |
+| `Space` (hold) | Peek original |
+| `\` | Toggle Before/After split |
+| `[` / `]` | Intensity −/+ 10% (`Shift` for 1%) |
 
 ## Quick Start
 
@@ -69,8 +76,9 @@ npx playwright install chromium
 
 1. Foundation shell, quality gates, and engineering constitution
 2. `.cube` parser and WebGL2 LUT preview (`RGBA16F`, linear filtering, half-texel sampling)
-3. Split compare and contact-sheet grid backed by a single shared offscreen renderer
-4. Client-side palette extraction and token export
+3. Split compare, local import, and starred LUT interaction
+4. Contact-sheet grid backed by a single shared offscreen renderer
+5. Client-side palette extraction and token export
 
 ## License
 

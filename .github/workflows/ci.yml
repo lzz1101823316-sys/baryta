@@ -38,7 +38,7 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: End-to-end smoke tests
+      - name: End-to-end tests
         run: npm run test:e2e
 
       - name: Upload Playwright artifacts
@@ -49,4 +49,6 @@ jobs:
           path: |
             playwright-report
             test-results
+            test-results/**/*.webm
+            test-results/**/*.png
           if-no-files-found: ignore
