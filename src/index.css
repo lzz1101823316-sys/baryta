@@ -40,12 +40,14 @@ body {
 body {
   font-family:
     "Inter",
+    "PingFang SC",
+    "Hiragino Sans GB",
+    "Noto Sans SC",
+    "Microsoft YaHei",
     ui-sans-serif,
     system-ui,
-    -apple-system,
-    "Segoe UI",
     sans-serif;
-  letter-spacing: -0.011em;
+  letter-spacing: 0;
   color-scheme: dark;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

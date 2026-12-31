@@ -13,45 +13,47 @@ export const EmptyStateDropzone = forwardRef<HTMLDivElement, EmptyStateDropzoneP
       <motion.div
         ref={ref}
         data-testid="empty-state"
-        className="empty-state-surface absolute inset-0 z-30 flex items-center justify-center p-8"
+        className="empty-state-surface absolute inset-0 z-30 flex items-center justify-center px-10 py-12"
         initial={FADE_SCALE.initial}
         animate={FADE_SCALE.animate}
         exit={FADE_SCALE.exit}
         transition={SPRING_SURFACE}
       >
-        <PressableButton
+        <div
           data-testid="empty-state-dropzone"
-          onClick={onOpenPhotoPicker}
-          className="flex w-[min(420px,100%)] flex-col items-center rounded-sm border border-dashed px-8 py-10 text-center"
-          style={{
-            borderColor: 'var(--border-strong)',
-            backgroundColor: 'rgba(28, 28, 28, 0.72)',
-            boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.04)',
-          }}
+          className="flex w-[min(520px,100%)] flex-col items-center text-center"
         >
           <span
-            className="text-[11px] tracking-[0.22em] uppercase"
+            className="text-[11px] tracking-[0.18em]"
             style={{ color: 'var(--text-muted)' }}
           >
-            Darkroom
-          </span>
-          <span className="mt-3 text-[18px] tracking-[-0.02em]" style={{ color: 'var(--text-primary)' }}>
-            Drop a photograph
-          </span>
-          <span className="mt-2 max-w-[28ch] text-[12px] leading-5" style={{ color: 'var(--text-secondary)' }}>
-            Local preview only. Photographs and LUTs stay on this machine.
+            BARYTA 暗房
           </span>
           <span
-            className="mt-5 rounded-sm border px-3 py-1 text-[12px]"
+            className="mt-4 text-[22px] tracking-[-0.03em]"
+            style={{ color: 'var(--text-primary)' }}
+          >
+            拖入照片开始调色
+          </span>
+          <span
+            className="mt-3 whitespace-nowrap text-[13px] leading-6"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            支持 JPEG / PNG / WebP，所有运算仅在本地完成
+          </span>
+          <PressableButton
+            onClick={onOpenPhotoPicker}
+            className="mt-7 rounded-sm border px-4 py-1.5 text-[12px]"
             style={{
               color: 'var(--text-primary)',
               borderColor: 'var(--border-strong)',
               backgroundColor: 'var(--bg-elevated)',
+              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.04)',
             }}
           >
-            Open Photo
-          </span>
-        </PressableButton>
+            选择照片
+          </PressableButton>
+        </div>
       </motion.div>
     )
   },

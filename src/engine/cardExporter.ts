@@ -254,7 +254,7 @@ function drawMeta(
 
   context.fillStyle = palette.faint
   context.font = '12px ui-sans-serif, system-ui, sans-serif'
-  context.fillText('Baryta  ·  100% Local · Zero Upload', layout.photoX, layout.metaY + 52)
+  context.fillText('BARYTA  ·  本地运行 · 零上传', layout.photoX, layout.metaY + 52)
 }
 
 type FramePalette = {

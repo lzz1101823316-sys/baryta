@@ -67,11 +67,11 @@ export function isImageFile(file: File): boolean {
 
 export function photoImportErrorMessage(file: File): string {
   if (isHeicFile(file)) {
-    return 'This browser cannot decode HEIC/HEIF photographs. Export a JPEG or PNG and try again.'
+    return '当前浏览器无法解码 HEIC/HEIF 照片。请导出为 JPEG 或 PNG 后再试。'
   }
 
-  const label = file.name.trim() || 'this file'
-  return `Could not decode ${label}. Use a JPEG, PNG, WebP, AVIF, GIF, BMP, or TIFF photograph.`
+  const label = file.name.trim() || '该文件'
+  return `无法解码 ${label}。请使用 JPEG、PNG、WebP、AVIF、GIF、BMP 或 TIFF 照片。`
 }
 
 export async function parseImportedCubeFiles(

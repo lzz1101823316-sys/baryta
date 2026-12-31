@@ -296,7 +296,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
               className="text-[11px] tracking-[0.14em] uppercase"
               style={{ color: 'var(--text-muted)' }}
             >
-              Contact Sheet
+              印样网格
             </span>
             <GridSizeButton
               label="2×2"
@@ -324,7 +324,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
                 backgroundColor: blindCompare ? 'var(--bg-active)' : 'var(--bg-elevated)',
               }}
             >
-              Blind
+              盲选
             </PressableButton>
             {blindCompare ? (
               <PressableButton
@@ -337,7 +337,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
                   backgroundColor: 'var(--bg-elevated)',
                 }}
               >
-                {revealed ? 'Hide names' : 'Reveal'}
+                {revealed ? '隐藏名称' : '显示名称'}
               </PressableButton>
             ) : null}
           </div>
@@ -361,7 +361,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
                 backgroundColor: 'var(--bg-elevated)',
               }}
             >
-              Prev
+              上一页
             </PressableButton>
             <PressableButton
               data-testid="contact-sheet-next"
@@ -374,7 +374,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
                 backgroundColor: 'var(--bg-elevated)',
               }}
             >
-              Next
+              下一页
             </PressableButton>
             <PressableButton
               data-testid="contact-sheet-open-split"
@@ -386,7 +386,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
                 backgroundColor: 'var(--bg-elevated)',
               }}
             >
-              Open Split
+              打开分屏
             </PressableButton>
           </div>
         </div>
@@ -461,7 +461,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
                     className="truncate text-[11px]"
                     style={{ color: active ? 'var(--text-primary)' : 'var(--text-secondary)' }}
                   >
-                    {titleVisible ? look.title : 'Look'}
+                    {titleVisible ? look.title : '样片'}
                   </span>
                   <div className="flex items-center gap-1">
                     {active ? (
@@ -471,13 +471,13 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
                         className="rounded-sm px-1.5 text-[10px] tracking-[0.08em] uppercase"
                         style={{ color: 'var(--text-secondary)' }}
                       >
-                        Split
+                        分屏
                       </PressableButton>
                     ) : null}
                     {look.key === ORIGINAL_LOOK_KEY ? null : (
                       <PressableButton
                         data-testid={`contact-sheet-star-${look.key}`}
-                        aria-label={look.starred ? `Unstar ${look.title}` : `Star ${look.title}`}
+                        aria-label={look.starred ? `取消收藏 ${look.title}` : `收藏 ${look.title}`}
                         aria-pressed={look.starred}
                         onClick={(event) => {
                           event.stopPropagation()
@@ -511,7 +511,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
             className="pointer-events-none absolute inset-0 flex items-center justify-center text-[12px]"
             style={{ color: 'var(--text-muted)' }}
           >
-            Loading sample photograph…
+            正在载入照片…
           </p>
         ) : null}
       </div>

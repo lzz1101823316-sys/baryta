@@ -39,8 +39,8 @@ export function TopToolbar({
             className="inline-block h-1.5 w-1.5 rounded-full"
             style={{ backgroundColor: 'var(--accent-amber)' }}
           />
-          <span className="text-[12px] font-medium tracking-[0.22em] uppercase">
-            Baryta
+          <span className="text-[12px] font-medium tracking-[0.22em]">
+            BARYTA
           </span>
         </div>
         <span
@@ -52,7 +52,7 @@ export function TopToolbar({
             backgroundColor: 'var(--bg-elevated)',
           }}
         >
-          100% Local · Zero Upload
+          本地运行 · 零上传
         </span>
         <PressableButton
           data-testid="open-photo-button"
@@ -64,7 +64,7 @@ export function TopToolbar({
             backgroundColor: 'var(--bg-elevated)',
           }}
         >
-          {photoLoaded ? 'Replace Photo' : 'Open Photo'}
+          {photoLoaded ? '更换照片' : '打开照片'}
         </PressableButton>
         <input
           ref={photoInputRef}
@@ -81,7 +81,7 @@ export function TopToolbar({
 
       <div
         role="tablist"
-        aria-label="View mode"
+        aria-label="视图模式"
         className="relative flex rounded-sm border p-0.5"
         style={{
           backgroundColor: 'var(--bg-elevated)',
@@ -89,14 +89,14 @@ export function TopToolbar({
         }}
       >
         <ViewModeButton
-          label="Single"
+          label="单图"
           shortcut="1"
           active={viewMode === 'single'}
           testId="view-mode-single"
           onSelect={() => setViewMode('single')}
         />
         <ViewModeButton
-          label="Grid"
+          label="网格"
           shortcut="G"
           active={viewMode === 'grid'}
           testId="view-mode-grid"
@@ -107,7 +107,7 @@ export function TopToolbar({
       <PressableButton
         data-testid="export-button"
         disabled={!photoLoaded}
-        title={photoLoaded ? 'Export graded photo or gallery card' : 'Load a photograph to export'}
+        title={photoLoaded ? '导出调色照片或暗房展卡' : '导入照片后可导出'}
         onClick={onExport}
         className="rounded-sm border px-3 py-1 text-[12px]"
         style={{
@@ -117,7 +117,7 @@ export function TopToolbar({
           opacity: photoLoaded ? 1 : 0.7,
         }}
       >
-        Export
+        导出
       </PressableButton>
     </header>
   )
@@ -158,7 +158,14 @@ function ViewModeButton({
         />
       ) : null}
       <span className="relative z-10">{label}</span>
-      <span className="font-mono-num relative z-10 text-[10px]" style={{ color: 'var(--text-muted)' }}>
+      <span
+        className="font-mono-num relative z-10 inline-flex h-[16px] min-w-[16px] items-center justify-center rounded-[2px] border px-1 text-[10px] leading-none"
+        style={{
+          color: 'var(--text-secondary)',
+          borderColor: 'var(--border-strong)',
+          backgroundColor: 'var(--bg-panel)',
+        }}
+      >
         {shortcut}
       </span>
     </PressableButton>

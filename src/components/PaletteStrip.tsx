@@ -18,7 +18,7 @@ type PaletteStripProps = {
 }
 
 export function PaletteStrip({ swatches }: PaletteStripProps) {
-  const { paletteReady } = useUiStore()
+  const { paletteReady, photoLoaded } = useUiStore()
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
 
@@ -44,6 +44,11 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
   }
 
   const visibleSwatches = paletteReady ? swatches.slice(0, 5) : []
+  const statusText = !photoLoaded
+    ? '导入照片后自动提取 5 色胶片色卡'
+    : paletteReady
+      ? '点击色块复制 HEX'
+      : '正在提取色卡…'
 
   return (
     <footer
@@ -58,10 +63,10 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
       <CopyToast message={toast} />
       <div className="flex min-w-0 items-center gap-3">
         <span
-          className="text-[11px] tracking-[0.16em] uppercase"
+          className="text-[11px] tracking-[0.12em]"
           style={{ color: 'var(--text-muted)' }}
         >
-          Palette
+          色卡
         </span>
         <div className="flex min-w-0 items-center gap-2" data-testid="palette-swatches">
           {visibleSwatches.length === 5
@@ -74,19 +79,14 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
                     key={`${hex}-${index}`}
                     data-testid={`palette-swatch-${index}`}
                     data-hex={hex}
-                    title={`Copy ${hex}`}
+                    title={`复制 ${hex}`}
                     onClick={() => {
-                      void copyText(hex, `swatch-${index}`, `Copied ${hex}`)
+                      void copyText(hex, `swatch-${index}`, `已复制 ${hex}`)
                     }}
-                    className="flex items-center gap-1.5 rounded-[2px] border px-1 py-0.5"
-                    style={{
-                      borderColor: 'var(--border-subtle)',
-                      backgroundColor: 'var(--bg-elevated)',
-                    }}
+                    className="rounded-[3px]"
                   >
                     <motion.span
-                      aria-hidden="true"
-                      className="relative flex h-7 w-[62px] items-center justify-center overflow-hidden rounded-[2px] border"
+                      className="relative flex h-7 w-[68px] items-center justify-center overflow-hidden rounded-[3px] border"
                       animate={copied ? { scale: 1.04 } : { scale: 1 }}
                       transition={SPRING_SNAPPY}
                       style={{
@@ -95,31 +95,28 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
                       }}
                     >
                       <span
-                        className="font-mono-num text-[9px] tracking-tight"
+                        data-testid={`palette-hex-${index}`}
+                        className="font-mono-num text-[10px] tracking-tight"
                         style={{ color: ink }}
                       >
-                        {hex}
+                        {copied ? '已复制' : hex}
                       </span>
                     </motion.span>
-                    <span
-                      data-testid={`palette-hex-${index}`}
-                      className="font-mono-num text-[11px]"
-                      style={{ color: copied ? 'var(--text-primary)' : 'var(--text-secondary)' }}
-                    >
-                      {copied ? 'Copied' : hex}
-                    </span>
                   </PressableButton>
                 )
               })
             : Array.from({ length: 5 }, (_, index) => (
                 <span
                   key={index}
-                  className="h-5 w-5 rounded-[2px] border"
+                  className="flex h-7 w-[68px] items-center justify-center rounded-[3px] border font-mono-num text-[10px]"
                   style={{
                     backgroundColor: 'var(--bg-elevated)',
                     borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-muted)',
                   }}
-                />
+                >
+                  —
+                </span>
               ))}
         </div>
         <span
@@ -127,7 +124,7 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
           className="truncate text-[12px]"
           style={{ color: 'var(--text-secondary)' }}
         >
-          {paletteReady ? 'Click a swatch to copy hex' : 'Extracting graded palette…'}
+          {statusText}
         </span>
       </div>
 
@@ -136,7 +133,7 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
           data-testid="copy-palette"
           disabled={!paletteReady}
           onClick={() => {
-            void copyText(serializePaletteCssVariables(visibleSwatches), 'palette', 'Copied palette')
+            void copyText(serializePaletteCssVariables(visibleSwatches), 'palette', '已复制色卡')
           }}
           className="rounded-sm border px-3 py-1 text-[12px]"
           style={{
@@ -145,12 +142,12 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
             backgroundColor: 'var(--bg-elevated)',
           }}
         >
-          {copiedKey === 'palette' ? 'Copied' : 'Copy Palette'}
+          {copiedKey === 'palette' ? '已复制' : '复制色卡'}
         </PressableButton>
         <PressableButton
           data-testid="copy-tokens"
           onClick={() => {
-            void copyText(serializeDesignTokens(), 'tokens', 'Copied tokens')
+            void copyText(serializeDesignTokens(), 'tokens', '已复制变量')
           }}
           className="rounded-sm border px-3 py-1 text-[12px]"
           style={{
@@ -159,7 +156,7 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
             backgroundColor: 'var(--bg-elevated)',
           }}
         >
-          {copiedKey === 'tokens' ? 'Copied' : 'Copy Tokens'}
+          {copiedKey === 'tokens' ? '已复制' : '复制变量'}
         </PressableButton>
       </div>
     </footer>

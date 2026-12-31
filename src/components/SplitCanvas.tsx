@@ -56,7 +56,7 @@ export function SplitCanvas({ onPaletteChange, onOpenPhotoPicker }: SplitCanvasP
   const intensityPercent = Math.round(darkroom.intensity * 100)
   const gradedLabel = selectedLut
     ? `${selectedLut.title} · ${intensityPercent}%`
-    : `Original · ${intensityPercent}%`
+    : `原图 · ${intensityPercent}%`
 
   function pulseBadges(): void {
     setBadgesVisible(true)
@@ -364,7 +364,7 @@ export function SplitCanvas({ onPaletteChange, onOpenPhotoPicker }: SplitCanvasP
             <div
               data-testid="split-handle"
               role="slider"
-              aria-label="Before and after split"
+              aria-label="原图与调色分屏"
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(darkroom.splitPos * 100)}
@@ -423,7 +423,7 @@ export function SplitCanvas({ onPaletteChange, onOpenPhotoPicker }: SplitCanvasP
               backgroundColor: 'rgba(20, 20, 20, 0.72)',
             }}
           >
-            ORIGINAL
+            原图
           </motion.div>
           <motion.div
             data-testid="badge-graded"
@@ -450,7 +450,7 @@ export function SplitCanvas({ onPaletteChange, onOpenPhotoPicker }: SplitCanvasP
 
         {darkroom.photoUrl && !darkroom.photoReady ? (
           <p className="absolute text-[12px]" style={{ color: 'var(--text-muted)' }}>
-            Loading sample photograph…
+            正在载入照片…
           </p>
         ) : null}
 
@@ -474,7 +474,7 @@ export function SplitCanvas({ onPaletteChange, onOpenPhotoPicker }: SplitCanvasP
               max={100}
               step={1}
               value={intensityPercent}
-              aria-label="LUT intensity"
+              aria-label="LUT 强度"
               onChange={(event) => {
                 setIntensity(Number(event.target.value) / 100)
               }}
@@ -502,7 +502,7 @@ export function SplitCanvas({ onPaletteChange, onOpenPhotoPicker }: SplitCanvasP
                 backgroundColor: darkroom.splitEnabled ? 'var(--bg-active)' : 'var(--bg-elevated)',
               }}
             >
-              Split
+              {darkroom.splitEnabled ? '分屏' : '全图'}
             </PressableButton>
           </motion.div>
         ) : null}

@@ -103,7 +103,7 @@ test('opens, replaces, and reopens a local photograph from the toolbar', async (
   await page.getByTestId('photo-file-input').setInputFiles(PHOTO_FIXTURE)
   const imported = await waitForImportedSplitPhoto(page)
   expect(imported.checksum).not.toBe(sample.checksum)
-  await expect(page.getByTestId('open-photo-button')).toHaveText('Replace Photo')
+  await expect(page.getByTestId('open-photo-button')).toHaveText('更换照片')
 
   await page.getByTestId('photo-file-input').setInputFiles({
     name: 'REPLACE.JPG',

@@ -74,7 +74,7 @@ export function formatExifLine(exif: PhotoExif): string {
     exif.dateTaken,
   ].filter((part): part is string => Boolean(part))
 
-  return parts.length > 0 ? parts.join(' · ') : 'No EXIF metadata'
+  return parts.length > 0 ? parts.join(' · ') : '无 EXIF 信息'
 }
 
 function normalizeExif(parsed: unknown): PhotoExif {

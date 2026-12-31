@@ -12,7 +12,7 @@ const PNG_1X1 = Uint8Array.from([
 describe('exifReader', () => {
   it('returns a graceful empty fallback when the source is missing', async () => {
     await expect(readPhotoExif(null)).resolves.toEqual(emptyPhotoExif())
-    expect(formatExifLine(emptyPhotoExif())).toBe('No EXIF metadata')
+    expect(formatExifLine(emptyPhotoExif())).toBe('无 EXIF 信息')
   })
 
   it('falls back cleanly for a PNG with no camera EXIF', async () => {
@@ -20,13 +20,13 @@ describe('exifReader', () => {
     expect(exif.hasExif).toBe(false)
     expect(exif.make).toBeNull()
     expect(exif.model).toBeNull()
-    expect(formatExifLine(exif)).toBe('No EXIF metadata')
+    expect(formatExifLine(exif)).toBe('无 EXIF 信息')
   })
 
   it('falls back cleanly for truncated or invalid image bytes', async () => {
     const exif = await readPhotoExif(Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]))
     expect(exif.hasExif).toBe(false)
-    expect(formatExifLine(exif)).toBe('No EXIF metadata')
+    expect(formatExifLine(exif)).toBe('无 EXIF 信息')
   })
 
   it('formats a populated EXIF line for gallery cards', () => {

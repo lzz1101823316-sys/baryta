@@ -233,8 +233,8 @@ export function ExportModal({
           className="flex h-11 shrink-0 items-center justify-between border-b px-4"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
-          <h2 id="export-modal-title" className="text-[12px] tracking-[0.18em] uppercase">
-            Export
+          <h2 id="export-modal-title" className="text-[13px] tracking-[0.04em]">
+            导出
           </h2>
           <PressableButton
             data-testid="export-modal-close"
@@ -246,14 +246,14 @@ export function ExportModal({
               backgroundColor: 'var(--bg-elevated)',
             }}
           >
-            Close
+            关闭
           </PressableButton>
         </div>
 
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.3fr)_280px] gap-4 overflow-hidden p-4">
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.35fr)_268px] gap-5 overflow-hidden p-5">
           <div
             data-testid="export-preview"
-            className="flex min-h-[280px] items-center justify-center overflow-hidden rounded-sm border"
+            className="flex min-h-[280px] items-center justify-center overflow-hidden rounded-sm border p-3"
             style={{
               borderColor: 'var(--border-subtle)',
               backgroundColor: 'var(--bg-canvas)',
@@ -265,26 +265,26 @@ export function ExportModal({
                 data-preview-mode={previewMode}
                 data-preview-frame={previewFrame}
                 src={previewUrl}
-                alt={previewMode === 'card' ? 'Gallery card preview' : 'Graded photo preview'}
+                alt={previewMode === 'card' ? '暗房展卡预览' : '调色照片预览'}
                 className="max-h-full max-w-full object-contain"
               />
             ) : (
-              <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-                {busy ? 'Rendering preview…' : 'Preview unavailable'}
+              <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+                {busy ? '正在渲染预览…' : '暂无预览'}
               </p>
             )}
           </div>
 
-          <div className="flex min-h-0 flex-col gap-3 overflow-auto">
+          <div className="flex min-h-0 flex-col gap-3 overflow-auto border-l pl-5" style={{ borderColor: 'var(--border-subtle)' }}>
             <div className="flex rounded-sm border p-0.5" style={{ borderColor: 'var(--border-subtle)' }}>
               <ModeButton
-                label="Photo"
+                label="导出照片"
                 testId="export-mode-photo"
                 active={mode === 'photo'}
                 onSelect={() => setMode('photo')}
               />
               <ModeButton
-                label="Gallery Card"
+                label="暗房展卡"
                 testId="export-mode-card"
                 active={mode === 'card'}
                 onSelect={() => setMode('card')}
@@ -292,7 +292,7 @@ export function ExportModal({
             </div>
 
             <label className="flex flex-col gap-1 text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-              Format
+              格式
               <select
                 data-testid="export-format"
                 value={format}
@@ -313,7 +313,7 @@ export function ExportModal({
 
             {format === 'jpeg' ? (
               <label className="flex flex-col gap-1 text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-                JPEG quality
+                JPEG 品质
                 <input
                   data-testid="export-quality"
                   type="range"
@@ -333,13 +333,13 @@ export function ExportModal({
             {mode === 'card' ? (
               <div className="flex rounded-sm border p-0.5" style={{ borderColor: 'var(--border-subtle)' }}>
                 <ModeButton
-                  label="Dark frame"
+                  label="深色衬框"
                   testId="export-frame-dark"
                   active={frame === 'dark'}
                   onSelect={() => setFrame('dark')}
                 />
                 <ModeButton
-                  label="Paper frame"
+                  label="纸面衬框"
                   testId="export-frame-paper"
                   active={frame === 'paper'}
                   onSelect={() => setFrame('paper')}
@@ -347,22 +347,22 @@ export function ExportModal({
               </div>
             ) : null}
 
-            <div className="rounded-sm border p-2" style={{ borderColor: 'var(--border-subtle)' }}>
-              <p className="text-[11px] tracking-[0.12em] uppercase" style={{ color: 'var(--text-muted)' }}>
-                Look
+            <div className="rounded-sm border p-3" style={{ borderColor: 'var(--border-subtle)' }}>
+              <p className="text-[11px] tracking-[0.08em]" style={{ color: 'var(--text-secondary)' }}>
+                当前调色
               </p>
-              <p className="mt-1 text-[12px]" data-testid="export-lut-title">
+              <p className="mt-1.5 text-[13px]" data-testid="export-lut-title" style={{ color: 'var(--text-primary)' }}>
                 {lutTitle} · {intensityPercent}%
               </p>
               <p
-                className="mt-2 text-[11px] leading-5"
+                className="mt-2 text-[12px] leading-5"
                 data-testid="export-exif-line"
                 style={{ color: 'var(--text-secondary)' }}
               >
                 {exifLine}
               </p>
               {photoFileName ? (
-                <p className="mt-1 truncate text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                <p className="mt-1 truncate text-[12px]" style={{ color: 'var(--text-secondary)' }}>
                   {photoFileName}
                 </p>
               ) : null}
@@ -380,14 +380,14 @@ export function ExportModal({
               onClick={() => {
                 void handleDownload()
               }}
-              className="mt-auto rounded-sm border px-3 py-2 text-[12px]"
+              className="rounded-sm border px-3 py-2 text-[12px]"
               style={{
                 color: 'var(--text-primary)',
                 borderColor: 'var(--border-strong)',
                 backgroundColor: 'var(--bg-elevated)',
               }}
             >
-              {busy ? 'Preparing…' : 'Download'}
+              {busy ? '正在准备…' : '下载'}
             </PressableButton>
           </div>
         </div>

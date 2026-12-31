@@ -29,7 +29,7 @@ export function DarkroomShell() {
   const [exif, setExif] = useState<PhotoExif>(emptyPhotoExif())
 
   const selectedLut = getSelectedLut(darkroom)
-  const lutTitle = selectedLut?.title ?? 'Original'
+  const lutTitle = selectedLut?.title ?? '原图'
 
   useEffect(() => {
     let cancelled = false
@@ -181,7 +181,7 @@ export function DarkroomShell() {
                 boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.04)',
               }}
             >
-              Drop a photograph or .cube LUTs to import locally
+              拖入照片或 .cube 文件即可本地导入
             </p>
           </motion.div>
         ) : null}
