@@ -19,6 +19,8 @@ describe('ui store', () => {
       photoLoaded: false,
       paletteReady: false,
       zenMode: false,
+      gridSize: 2,
+      blindCompare: false,
     })
 
     setViewMode('grid')

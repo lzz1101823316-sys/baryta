@@ -4,7 +4,6 @@ import { createIdentityCubeLut } from '../engine/lutSample'
 import { LutWebGLRenderer } from '../engine/webglRenderer'
 import { useDarkroomStore } from '../hooks/useDarkroomStore'
 import { shouldIgnoreShortcut } from '../hooks/shortcutGuards'
-import { useUiStore } from '../hooks/useUiStore'
 import {
   getDarkroomState,
   getSelectedLut,
@@ -25,7 +24,6 @@ export type SplitCanvasProps = {
 }
 
 export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
-  const { viewMode } = useUiStore()
   const darkroom = useDarkroomStore()
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const stageRef = useRef<HTMLDivElement | null>(null)
@@ -325,17 +323,11 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
           backgroundColor: 'var(--bg-panel)',
         }}
       >
-        {viewMode === 'grid' ? (
-          <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-            Contact sheet lands in a later change.
-          </p>
-        ) : null}
         <>
             <div
               ref={stageRef}
               data-testid="split-stage"
               className="relative inline-flex max-h-full max-w-full"
-              style={{ display: viewMode === 'grid' ? 'none' : 'inline-flex' }}
             >
               <canvas
                 ref={canvasRef}
@@ -435,7 +427,6 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
               data-testid="intensity-capsule"
               className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-full border px-3 py-2"
               style={{
-                display: viewMode === 'grid' ? 'none' : 'flex',
                 backgroundColor: 'rgba(28, 28, 28, 0.82)',
                 borderColor: 'var(--border-strong)',
               }}

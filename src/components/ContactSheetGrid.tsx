@@ -1,0 +1,487 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  ORIGINAL_LOOK_KEY,
+  buildContactSheetLooks,
+  clampContactSheetPage,
+  contactSheetLookIds,
+  contactSheetPageCount,
+  pageIndexForLook,
+  paintContactSheetTiles,
+  sliceContactSheetPage,
+  type ContactSheetLook,
+} from '../engine/contactSheet'
+import { DARKROOM_LAYOUT } from '../engine/layout'
+import { createIdentityCubeLut } from '../engine/lutSample'
+import { LutWebGLRenderer } from '../engine/webglRenderer'
+import { useDarkroomStore } from '../hooks/useDarkroomStore'
+import { shouldIgnoreShortcut } from '../hooks/shortcutGuards'
+import { useUiStore } from '../hooks/useUiStore'
+import {
+  nudgeIntensity,
+  selectLut,
+  setDarkroomError,
+  toggleLutStar,
+} from '../store/darkroomStore'
+import { setGridSize, setViewMode, toggleBlindCompare } from '../store/uiStore'
+
+const IDENTITY_LUT = createIdentityCubeLut(2, 'Original')
+
+export function ContactSheetGrid() {
+  const darkroom = useDarkroomStore()
+  const { gridSize, blindCompare } = useUiStore()
+  const rendererRef = useRef<LutWebGLRenderer | null>(null)
+  const imageRef = useRef<HTMLImageElement | null>(null)
+  const gridRef = useRef<HTMLDivElement | null>(null)
+  const tileCanvasesRef = useRef<Map<string, HTMLCanvasElement>>(new Map())
+  const signaturesRef = useRef<Map<string, string>>(new Map())
+  const paintedCanvasesRef = useRef<Map<string, HTMLCanvasElement>>(new Map())
+  const imageUploadedRef = useRef(false)
+  const paintTilesRef = useRef<() => void>(() => {})
+  const visibleLooksRef = useRef<ContactSheetLook[]>([])
+  const intensityRef = useRef(darkroom.intensity)
+  const [page, setPage] = useState(0)
+  const [pageFollowKey, setPageFollowKey] = useState('')
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null)
+  const [revealed, setRevealed] = useState(false)
+
+  const looks = buildContactSheetLooks(darkroom.luts, darkroom.starredOnly)
+  const lookIds = contactSheetLookIds(looks)
+  const pageCount = contactSheetPageCount(looks.length, gridSize)
+  const selectionPageKey = `${darkroom.selectedLutId ?? ORIGINAL_LOOK_KEY}:${gridSize}:${lookIds}`
+  if (selectionPageKey !== pageFollowKey) {
+    setPageFollowKey(selectionPageKey)
+    setPage(pageIndexForLook(looks, darkroom.selectedLutId, gridSize))
+  }
+  const safePage = clampContactSheetPage(page, pageCount)
+  const visibleLooks = sliceContactSheetPage(looks, safePage, gridSize)
+  const pageSlots = Array.from(
+    { length: gridSize * gridSize },
+    (_, index) => visibleLooks[index] ?? null,
+  )
+  const hideTitles = blindCompare && !revealed
+
+  function collectTileCanvases(): void {
+    const grid = gridRef.current
+    const next = new Map<string, HTMLCanvasElement>()
+    if (grid) {
+      for (const canvas of grid.querySelectorAll<HTMLCanvasElement>('canvas[data-tile-key]')) {
+        const key = canvas.dataset['tileKey']
+        if (key) {
+          next.set(key, canvas)
+        }
+      }
+    }
+    tileCanvasesRef.current = next
+  }
+
+  function paintTiles(): void {
+    const renderer = rendererRef.current
+    if (!renderer || !imageUploadedRef.current) {
+      return
+    }
+
+    collectTileCanvases()
+
+    try {
+      const result = paintContactSheetTiles({
+        renderer,
+        looks: visibleLooksRef.current,
+        intensity: intensityRef.current,
+        canvases: tileCanvasesRef.current,
+        identityLut: IDENTITY_LUT,
+        previousSignatures: signaturesRef.current,
+        previousCanvases: paintedCanvasesRef.current,
+      })
+      signaturesRef.current = result.signatures
+      paintedCanvasesRef.current = result.paintedCanvases
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Contact sheet render failed.'
+      setDarkroomError(message)
+    }
+  }
+
+  useLayoutEffect(() => {
+    visibleLooksRef.current = visibleLooks
+    intensityRef.current = darkroom.intensity
+    paintTilesRef.current = paintTiles
+  })
+
+  useEffect(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 1
+    canvas.height = 1
+
+    try {
+      rendererRef.current = new LutWebGLRenderer(canvas)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'WebGL2 renderer failed to start.'
+      setDarkroomError(message)
+    }
+
+    return () => {
+      rendererRef.current?.dispose()
+      rendererRef.current = null
+      imageUploadedRef.current = false
+      signaturesRef.current = new Map()
+      paintedCanvasesRef.current = new Map()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!darkroom.photoUrl) {
+      return
+    }
+
+    let cancelled = false
+    const image = new Image()
+    image.decoding = 'async'
+    image.src = darkroom.photoUrl
+
+    image
+      .decode()
+      .then(() => {
+        if (cancelled) {
+          return
+        }
+
+        const renderer = rendererRef.current
+        if (!renderer) {
+          return
+        }
+
+        try {
+          renderer.setImage(image)
+          imageRef.current = image
+          imageUploadedRef.current = true
+          signaturesRef.current = new Map()
+          paintedCanvasesRef.current = new Map()
+          paintTilesRef.current()
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'WebGL2 image upload failed.'
+          setDarkroomError(message)
+        }
+      })
+      .catch((error: unknown) => {
+        if (cancelled) {
+          return
+        }
+        const message = error instanceof Error ? error.message : 'Failed to decode the photograph.'
+        setDarkroomError(message)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [darkroom.photoUrl])
+
+  useLayoutEffect(() => {
+    paintTilesRef.current()
+  }, [lookIds, darkroom.intensity, safePage, gridSize, visibleLooks.length])
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent): void {
+      if (shouldIgnoreShortcut(event)) {
+        return
+      }
+
+      if (event.code === 'BracketLeft' || event.code === 'BracketRight') {
+        event.preventDefault()
+        const step = event.shiftKey ? 0.01 : 0.1
+        const direction = event.code === 'BracketLeft' ? -1 : 1
+        nudgeIntensity(direction * step)
+        return
+      }
+
+      if (event.key === 'Enter') {
+        event.preventDefault()
+        setViewMode('single')
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [])
+
+  function openLookInSplit(look: ContactSheetLook): void {
+    selectLut(look.lutId)
+    setViewMode('single')
+  }
+
+  return (
+    <main
+      data-testid="zone-canvas"
+      className="flex min-w-0 flex-1 items-center justify-center"
+      style={{
+        backgroundColor: 'var(--bg-canvas)',
+        padding: DARKROOM_LAYOUT.canvasBreathingRoomPx,
+      }}
+    >
+      <div
+        data-testid="canvas-stage"
+        className="relative flex h-full w-full flex-col overflow-hidden rounded-sm border"
+        style={{
+          borderColor: 'var(--border-subtle)',
+          backgroundColor: 'var(--bg-panel)',
+        }}
+      >
+        <div
+          className="flex h-9 shrink-0 items-center justify-between border-b px-3"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
+          <div className="flex items-center gap-2">
+            <span
+              className="text-[11px] tracking-[0.14em] uppercase"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              Contact Sheet
+            </span>
+            <GridSizeButton
+              label="2×2"
+              active={gridSize === 2}
+              testId="grid-size-2"
+              onSelect={() => setGridSize(2)}
+            />
+            <GridSizeButton
+              label="3×3"
+              active={gridSize === 3}
+              testId="grid-size-3"
+              onSelect={() => setGridSize(3)}
+            />
+            <button
+              type="button"
+              data-testid="blind-compare-toggle"
+              aria-pressed={blindCompare}
+              onClick={() => {
+                toggleBlindCompare()
+                setRevealed(false)
+              }}
+              className="rounded-sm border px-2 py-0.5 text-[11px]"
+              style={{
+                color: blindCompare ? 'var(--text-primary)' : 'var(--text-secondary)',
+                borderColor: 'var(--border-subtle)',
+                backgroundColor: blindCompare ? 'var(--bg-active)' : 'var(--bg-elevated)',
+              }}
+            >
+              Blind
+            </button>
+            {blindCompare ? (
+              <button
+                type="button"
+                data-testid="blind-compare-reveal"
+                onClick={() => setRevealed((current) => !current)}
+                className="rounded-sm border px-2 py-0.5 text-[11px]"
+                style={{
+                  color: 'var(--text-secondary)',
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--bg-elevated)',
+                }}
+              >
+                {revealed ? 'Hide names' : 'Reveal'}
+              </button>
+            ) : null}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span
+              className="font-mono-num text-[11px]"
+              data-testid="contact-sheet-page"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              {safePage + 1}/{pageCount}
+            </span>
+            <button
+              type="button"
+              data-testid="contact-sheet-prev"
+              disabled={safePage <= 0}
+              onClick={() => setPage((current) => Math.max(0, current - 1))}
+              className="rounded-sm border px-2 py-0.5 text-[11px]"
+              style={{
+                color: safePage <= 0 ? 'var(--text-muted)' : 'var(--text-secondary)',
+                borderColor: 'var(--border-subtle)',
+                backgroundColor: 'var(--bg-elevated)',
+              }}
+            >
+              Prev
+            </button>
+            <button
+              type="button"
+              data-testid="contact-sheet-next"
+              disabled={safePage >= pageCount - 1}
+              onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}
+              className="rounded-sm border px-2 py-0.5 text-[11px]"
+              style={{
+                color: safePage >= pageCount - 1 ? 'var(--text-muted)' : 'var(--text-secondary)',
+                borderColor: 'var(--border-subtle)',
+                backgroundColor: 'var(--bg-elevated)',
+              }}
+            >
+              Next
+            </button>
+            <button
+              type="button"
+              data-testid="contact-sheet-open-split"
+              onClick={() => setViewMode('single')}
+              className="rounded-sm border px-2 py-0.5 text-[11px]"
+              style={{
+                color: 'var(--text-primary)',
+                borderColor: 'var(--border-strong)',
+                backgroundColor: 'var(--bg-elevated)',
+              }}
+            >
+              Open Split
+            </button>
+          </div>
+        </div>
+
+        <div
+          ref={gridRef}
+          data-testid="contact-sheet-grid"
+          data-grid-size={gridSize}
+          className="grid min-h-0 flex-1 gap-2 p-3"
+          style={{
+            gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
+            gridTemplateRows: `repeat(${gridSize}, minmax(0, 1fr))`,
+          }}
+        >
+          {pageSlots.map((look, index) => {
+            if (!look) {
+              return (
+                <div
+                  key={`empty-${safePage}-${index}`}
+                  data-testid="contact-sheet-empty-slot"
+                  className="min-h-0 min-w-0 rounded-sm border"
+                  style={{
+                    borderColor: 'var(--border-subtle)',
+                    backgroundColor: 'var(--bg-canvas)',
+                  }}
+                />
+              )
+            }
+
+            const active = look.lutId === darkroom.selectedLutId
+            const titleVisible = !hideTitles || hoveredKey === look.key
+            return (
+              <article
+                key={look.key}
+                data-testid={`contact-sheet-tile-${look.key}`}
+                data-active={active ? 'true' : 'false'}
+                className="relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-sm border"
+                style={{
+                  borderColor: active ? 'var(--border-strong)' : 'var(--border-subtle)',
+                  backgroundColor: active ? 'var(--bg-active)' : 'var(--bg-elevated)',
+                }}
+                onMouseEnter={() => setHoveredKey(look.key)}
+                onMouseLeave={() => setHoveredKey((current) => (current === look.key ? null : current))}
+              >
+                <button
+                  type="button"
+                  data-testid={`contact-sheet-select-${look.key}`}
+                  aria-pressed={active}
+                  aria-label={look.title}
+                  onClick={() => selectLut(look.lutId)}
+                  onDoubleClick={() => openLookInSplit(look)}
+                  className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden"
+                  style={{ backgroundColor: 'var(--bg-canvas)' }}
+                >
+                  <canvas
+                    data-tile-key={look.key}
+                    data-testid={`contact-sheet-canvas-${look.key}`}
+                    className="block h-full w-full"
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      minWidth: 0,
+                      minHeight: 0,
+                      objectFit: 'contain',
+                      objectPosition: 'center',
+                    }}
+                  />
+                </button>
+
+                <div className="flex h-7 shrink-0 items-center justify-between gap-2 px-2">
+                  <span
+                    data-testid={`contact-sheet-title-${look.key}`}
+                    className="truncate text-[11px]"
+                    style={{ color: active ? 'var(--text-primary)' : 'var(--text-secondary)' }}
+                  >
+                    {titleVisible ? look.title : 'Look'}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {active ? (
+                      <button
+                        type="button"
+                        data-testid={`contact-sheet-split-${look.key}`}
+                        onClick={() => openLookInSplit(look)}
+                        className="rounded-sm px-1.5 text-[10px] tracking-[0.08em] uppercase"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        Split
+                      </button>
+                    ) : null}
+                    {look.key === ORIGINAL_LOOK_KEY ? null : (
+                      <button
+                        type="button"
+                        data-testid={`contact-sheet-star-${look.key}`}
+                        aria-label={look.starred ? `Unstar ${look.title}` : `Star ${look.title}`}
+                        aria-pressed={look.starred}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          if (look.lutId) {
+                            toggleLutStar(look.lutId)
+                          }
+                        }}
+                        className="text-[12px]"
+                        style={{
+                          color: look.starred ? 'var(--accent-amber)' : 'var(--text-muted)',
+                        }}
+                      >
+                        {look.starred ? '★' : '☆'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </article>
+            )
+          })}
+        </div>
+
+        {!darkroom.photoReady ? (
+          <p
+            className="pointer-events-none absolute inset-0 flex items-center justify-center text-[12px]"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            Loading sample photograph…
+          </p>
+        ) : null}
+      </div>
+    </main>
+  )
+}
+
+type GridSizeButtonProps = {
+  label: string
+  active: boolean
+  testId: string
+  onSelect: () => void
+}
+
+function GridSizeButton({ label, active, testId, onSelect }: GridSizeButtonProps) {
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      aria-pressed={active}
+      onClick={onSelect}
+      className="rounded-sm border px-2 py-0.5 text-[11px]"
+      style={{
+        color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
+        borderColor: 'var(--border-subtle)',
+        backgroundColor: active ? 'var(--bg-active)' : 'var(--bg-elevated)',
+      }}
+    >
+      {label}
+    </button>
+  )
+}
