@@ -12,7 +12,7 @@ export type PhotoExif = {
   hasExif: boolean
 }
 
-export type ExifSource = Blob | ArrayBuffer | Uint8Array | File
+type ExifSource = Blob | ArrayBuffer | Uint8Array | File
 
 const EXIF_PICK = [
   'Make',

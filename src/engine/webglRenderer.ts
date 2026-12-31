@@ -137,30 +137,29 @@ export class LutWebGLRenderer {
     const gl = this.gl
     const prepared = this.prepareImageSource(source)
 
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
     gl.bindTexture(gl.TEXTURE_2D, this.imageTexture)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
 
-    if (prepared instanceof ImageData) {
-      gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        gl.RGBA,
-        prepared.width,
-        prepared.height,
-        0,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        prepared.data,
-      )
-    } else {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, prepared)
-    }
-
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+    withUnpackFlipY(gl, () => {
+      if (prepared instanceof ImageData) {
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          gl.RGBA,
+          prepared.width,
+          prepared.height,
+          0,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          prepared.data,
+        )
+      } else {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, prepared)
+      }
+    })
 
     this.hasImage = true
     this.resizeCanvas(prepared.width, prepared.height)
@@ -211,11 +210,6 @@ export class LutWebGLRenderer {
     context.drawImage(this.canvas as CanvasImageSource, 0, 0)
   }
 
-  async toImageBitmap(): Promise<ImageBitmap> {
-    this.assertAlive()
-    return createImageBitmap(this.canvas as CanvasImageSource)
-  }
-
   dispose(): void {
     if (this.disposed) {
       return
@@ -252,7 +246,7 @@ export class LutWebGLRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+    disableUnpackFlipY(gl)
     gl.texImage2D(
       gl.TEXTURE_2D,
       0,
@@ -275,7 +269,7 @@ export class LutWebGLRenderer {
       )
     }
 
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+    disableUnpackFlipY(gl)
     gl.bindTexture(gl.TEXTURE_3D, this.lutTexture)
     gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
@@ -365,6 +359,19 @@ export class LutWebGLRenderer {
     if (this.disposed) {
       throw new Error('LutWebGLRenderer has been disposed.')
     }
+  }
+}
+
+function disableUnpackFlipY(gl: WebGL2RenderingContext): void {
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+}
+
+function withUnpackFlipY(gl: WebGL2RenderingContext, upload: () => void): void {
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
+  try {
+    upload()
+  } finally {
+    disableUnpackFlipY(gl)
   }
 }
 

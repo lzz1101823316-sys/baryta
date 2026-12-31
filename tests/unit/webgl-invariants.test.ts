@@ -23,21 +23,30 @@ describe('WebGL2 renderer invariants', () => {
   })
 
   it('isolates UNPACK_FLIP_Y_WEBGL to 2D photo uploads', () => {
-    const flipTrue = RENDERER_SOURCE.indexOf('UNPACK_FLIP_Y_WEBGL, true')
-    const texImage2D = RENDERER_SOURCE.indexOf('texImage2D')
-    const flipFalseAfterPhoto = RENDERER_SOURCE.indexOf('UNPACK_FLIP_Y_WEBGL, false', flipTrue)
-    const texImage3D = RENDERER_SOURCE.indexOf('texImage3D')
+    expect(RENDERER_SOURCE).toContain('function withUnpackFlipY')
+    expect(RENDERER_SOURCE).toContain('function disableUnpackFlipY')
+    expect(RENDERER_SOURCE).toContain('withUnpackFlipY(gl, () => {')
 
-    expect(flipTrue).toBeGreaterThan(-1)
-    expect(texImage2D).toBeGreaterThan(flipTrue)
-    expect(flipFalseAfterPhoto).toBeGreaterThan(texImage2D)
-    expect(texImage3D).toBeGreaterThan(-1)
+    const helperStart = RENDERER_SOURCE.indexOf('function withUnpackFlipY')
+    const helperEnd = RENDERER_SOURCE.indexOf('function resolveOptions')
+    const helperSource = RENDERER_SOURCE.slice(helperStart, helperEnd)
+    expect(helperSource).toContain('UNPACK_FLIP_Y_WEBGL, true')
+    expect(helperSource).toContain('disableUnpackFlipY(gl)')
+
+    const setImageStart = RENDERER_SOURCE.indexOf('setImage(source: ImageSource2D)')
+    const setLutStart = RENDERER_SOURCE.indexOf('setLut(lut: CubeLut)')
+    const setImageSource = RENDERER_SOURCE.slice(setImageStart, setLutStart)
+    expect(setImageSource).toContain('withUnpackFlipY(gl, () => {')
+    expect(setImageSource).toContain('texImage2D')
+    expect(setImageSource).not.toContain('UNPACK_FLIP_Y_WEBGL, true')
 
     const uploadLutStart = RENDERER_SOURCE.indexOf('private uploadLut')
-    expect(uploadLutStart).toBeGreaterThan(-1)
-    const uploadLutSource = RENDERER_SOURCE.slice(uploadLutStart, texImage3D)
-    expect(uploadLutSource).toContain('UNPACK_FLIP_Y_WEBGL, false')
+    const prepareStart = RENDERER_SOURCE.indexOf('private prepareImageSource')
+    const uploadLutSource = RENDERER_SOURCE.slice(uploadLutStart, prepareStart)
+    expect(uploadLutSource).toContain('disableUnpackFlipY(gl)')
+    expect(uploadLutSource).toContain('texImage3D')
     expect(uploadLutSource).not.toContain('UNPACK_FLIP_Y_WEBGL, true')
+    expect(uploadLutSource).not.toContain('withUnpackFlipY')
   })
 
   it('bootstraps a 2x2x2 identity LUT and guards MAX_TEXTURE_SIZE', () => {

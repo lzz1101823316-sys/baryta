@@ -1,67 +1,26 @@
-# Baryta Engineering Constitution
+# Baryta
 
-Baryta is a minimalist, privacy-first, 100% client-side web darkroom for previewing `.cube` 3D LUTs and extracting color palettes in WebGL2. These invariants are non-negotiable.
+Minimalist, privacy-first, 100% client-side web darkroom for `.cube` 3D LUTs and local palette extraction.
 
-## Privacy
+## Judgment calls
 
-- Baryta is **100% local and privacy-first**.
-- Photographs, LUTs, palettes, and tokens never leave the browser.
-- No backend uploads, no analytics, no telemetry, no third-party tracking pixels, and no remote font or asset CDNs that would leak usage.
-- Sample assets, if shipped, live in `public/` and are served from the same origin.
-
-## Architecture
-
-- `src/engine/` is pure TypeScript with **zero React imports**. Parsers, color math, palette extraction, and WebGL helpers belong here.
-- `src/components/` owns React view code only.
-- `src/store/` owns client state. `src/hooks/` owns React bindings.
-- `public/samples/luts/` holds optional local sample `.cube` files.
-- `tests/e2e/` holds Playwright coverage.
-
-## WebGL2 invariants
-
-These rules apply as soon as the renderer lands, and they stay in force afterwards:
-
-- 3D LUT textures use `gl.RGBA16F` + `gl.FLOAT` + `gl.LINEAR`.
-- Sampling uses the half-texel offset `(N - 1) / N` + `0.5 / N`.
-- `UNPACK_FLIP_Y_WEBGL` is isolated to 2D photo uploads. LUT uploads must not inherit a flipped unpack state.
-- `ContactSheetGrid` uses a **single shared offscreen `LutWebGLRenderer`**. Do not allocate one WebGL context per tile.
-
-## Darkroom visual and typography spec
-
-- Every gray is strictly achromatic: `R = G = B`.
-- Ban Tailwind `slate` and `zinc` everywhere. Use the CSS variables in `src/index.css`.
-- Canonical tokens:
-  - `--bg-canvas: #141414`
-  - `--bg-panel: #1c1c1c`
-  - `--bg-elevated: #262626`
-  - `--bg-active: #333333`
-  - `--border-subtle: #2a2a2a`
-  - `--border-strong: #3d3d3d`
-  - `--text-primary: #e6e6e6`
-  - `--text-secondary: #8c8c8c`
-  - `--text-muted: #595959`
-  - `--accent-amber: #d98a3c`
-  - `--status-error: #c95a5a`
-- `--accent-amber` occupies **strictly less than 1%** of the screen and is reserved for star/focus indicators. No blue accents.
+- `--accent-amber` stays reserved for star/focus indicators and occupies strictly less than 1% of the screen.
 - `--status-error` is the only error color; keep it low-saturation and muted.
-- Numeric readouts use `.font-mono-num` (`"JetBrains Mono"` with `font-variant-numeric: tabular-nums`).
-- The shell is `100vw × 100vh` with zero page scroll: toolbar `44px`, LUT rail `220px`, canvas breathing room `>= 32px`, palette strip `52px`.
+- One focused change per PR. Do not mix unrelated work.
+- Human approval is required before auth, payment, or any action that leaves the local machine.
+- Playwright visual verification still belongs on UI changes even when unit checks pass.
 
-## Software factory red lines
+## Rule-to-enforcement
 
-- One focused PR per feature or bug. Do not mix unrelated work.
-- No merge without passing CI (`typecheck`, `lint`, `test`, `build`, `test:e2e`) and Playwright visual verification.
-- Human approval is required for auth, payment, or any external action that leaves the local machine.
-- Do not add network calls that transmit user images, LUTs, or palettes.
-
-## Quality gates
-
-```bash
-npm run typecheck
-npm run lint
-npm run test
-npm run build
-npm run test:e2e
-```
-
-All five must pass before a change is considered ready for review.
+| Invariant | Enforcement |
+| --- | --- |
+| `src/engine/` has zero React imports | ESLint `baryta/no-react-in-engine`; `tests/unit/engine-purity.test.ts` |
+| UI grays are achromatic; no Tailwind `slate`/`zinc`/`gray` or blue-tinted palettes | ESLint `baryta/achromatic-ui`; `scripts/check-invariants.mjs` via `npm run lint`; `tests/unit/tokens.test.ts`; `tests/unit/invariants.test.ts` |
+| Canonical darkroom tokens and layout metrics | `tests/unit/tokens.test.ts`; `tests/unit/layout.test.ts`; `tests/e2e/smoke.spec.ts` |
+| WebGL2 contexts are created only by `LutWebGLRenderer` | ESLint `baryta/webgl-context-owner`; `scripts/check-invariants.mjs`; `tests/unit/contactSheet.test.ts`; `tests/e2e/contact-sheet.spec.ts` |
+| `UNPACK_FLIP_Y_WEBGL` is scoped to 2D photo uploads | ESLint `baryta/unpack-flip-y-owner`; `withUnpackFlipY` in `src/engine/webglRenderer.ts`; `tests/unit/webgl-invariants.test.ts` |
+| 3D LUT upload uses `RGBA16F` + `FLOAT` + `LINEAR` and half-texel sampling | `tests/unit/webgl-invariants.test.ts`; `tests/unit/lutSample.test.ts` |
+| Contact sheet paints through one shared offscreen renderer | `tests/unit/contactSheet.test.ts`; `tests/e2e/contact-sheet.spec.ts` |
+| Global shortcuts ignore typing targets and `meta`/`ctrl`/`alt` | `subscribeGuardedKeyDown` in `src/hooks/shortcutGuards.ts`; ESLint `baryta/guarded-window-keydown`; `tests/unit/shortcutGuards.test.ts`; `tests/e2e/shortcuts-privacy.spec.ts` |
+| Photographs, LUTs, palettes, and exports never leave the machine | ESLint `baryta/no-remote-url`; `scripts/check-invariants.mjs`; `tests/e2e/shortcuts-privacy.spec.ts`; `tests/e2e/interaction.spec.ts`; `tests/e2e/palette-export.spec.ts` |
+| Quality gates | `npm run typecheck`, `lint`, `test`, `build`, `test:e2e` locally and in CI |

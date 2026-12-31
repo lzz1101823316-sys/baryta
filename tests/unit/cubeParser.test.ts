@@ -106,7 +106,6 @@ describe('parseCubeFile', () => {
       }
     }
 
-    // Index 1 must be the next red step, not the next blue step.
     expect(Array.from(lut.data.slice(0, 4))).toEqual([0, 0, 0, 1])
     expect(Array.from(lut.data.slice(4, 8))).toEqual([1, 0, 0, 1])
     expect(Array.from(lut.data.slice(size * 4, size * 4 + 4))).toEqual([0, 1, 0, 1])

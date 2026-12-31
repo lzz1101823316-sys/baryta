@@ -18,3 +18,19 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 export function shouldIgnoreShortcut(event: KeyboardEvent): boolean {
   return hasModifierKey(event) || isTypingTarget(event.target)
 }
+
+export function subscribeGuardedKeyDown(
+  handler: (event: KeyboardEvent) => void,
+): () => void {
+  function onKeyDown(event: KeyboardEvent): void {
+    if (shouldIgnoreShortcut(event)) {
+      return
+    }
+    handler(event)
+  }
+
+  window.addEventListener('keydown', onKeyDown)
+  return () => {
+    window.removeEventListener('keydown', onKeyDown)
+  }
+}

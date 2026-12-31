@@ -3,11 +3,11 @@ import { nextImportedLutId, type LoadedLut } from '../store/darkroomStore'
 
 const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.tif', '.tiff']
 
-export function isCubeFile(file: File): boolean {
+function isCubeFile(file: File): boolean {
   return file.name.toLowerCase().endsWith('.cube')
 }
 
-export function isImageFile(file: File): boolean {
+function isImageFile(file: File): boolean {
   if (file.type.startsWith('image/')) {
     return true
   }

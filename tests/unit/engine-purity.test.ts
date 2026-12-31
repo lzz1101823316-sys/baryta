@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 const ENGINE_DIR = join(process.cwd(), 'src/engine')
 const SRC_DIR = join(process.cwd(), 'src')
 const FORBIDDEN_ENGINE_IMPORT = /from\s+['"]react(?:-dom)?(?:\/[^'"]*)?['"]/
-const BANNED_TAILWIND_GRAY = /\b(?:slate|zinc)-/
+const BANNED_TAILWIND_GRAY = /\b(?:slate|zinc|gray|blue|sky|indigo|cyan)-/
 
 function collectFiles(dir: string, extensions: string[]): string[] {
   const entries = readdirSync(dir)

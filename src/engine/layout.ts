@@ -1,4 +1,3 @@
-/** Pixel metrics for the zero-scroll 4-zone darkroom shell. */
 export const DARKROOM_LAYOUT = {
   toolbarHeightPx: 44,
   lutRailWidthPx: 220,

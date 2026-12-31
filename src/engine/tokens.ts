@@ -1,4 +1,3 @@
-/** Achromatic darkroom tokens. Every gray satisfies R = G = B. */
 export const DARKROOM_TOKENS = {
   bgCanvas: '#141414',
   bgPanel: '#1c1c1c',
@@ -24,8 +23,6 @@ export const ACHROMATIC_TOKEN_KEYS = [
   'textSecondary',
   'textMuted',
 ] as const
-
-export type DarkroomTokenName = keyof typeof DARKROOM_TOKENS
 
 const HEX_COLOR = /^#([0-9a-fA-F]{6})$/
 

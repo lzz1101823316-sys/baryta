@@ -4,7 +4,7 @@ import { createIdentityCubeLut } from '../engine/lutSample'
 import { readCanvasImageData } from '../engine/paletteExtractor'
 import { LutWebGLRenderer } from '../engine/webglRenderer'
 import { useDarkroomStore } from '../hooks/useDarkroomStore'
-import { shouldIgnoreShortcut } from '../hooks/shortcutGuards'
+import { subscribeGuardedKeyDown } from '../hooks/shortcutGuards'
 import {
   getDarkroomState,
   getSelectedLut,
@@ -244,11 +244,7 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
   }, [])
 
   useEffect(() => {
-    function onKeyDown(event: KeyboardEvent): void {
-      if (shouldIgnoreShortcut(event)) {
-        return
-      }
-
+    const unsubscribeKeyDown = subscribeGuardedKeyDown((event) => {
       if (event.code === 'Space') {
         event.preventDefault()
         if (!event.repeat) {
@@ -272,7 +268,7 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
         nudgeIntensity(direction * step)
         pulseBadgesRef.current()
       }
-    }
+    })
 
     function onKeyUp(event: KeyboardEvent): void {
       if (event.code === 'Space') {
@@ -280,10 +276,9 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
       }
     }
 
-    window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
     return () => {
-      window.removeEventListener('keydown', onKeyDown)
+      unsubscribeKeyDown()
       window.removeEventListener('keyup', onKeyUp)
       setShowOriginal(false)
     }
@@ -349,154 +344,152 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
           backgroundColor: 'var(--bg-panel)',
         }}
       >
-        <>
+        <div
+          ref={stageRef}
+          data-testid="split-stage"
+          className="relative inline-flex max-h-full max-w-full"
+        >
+          <canvas
+            ref={canvasRef}
+            data-testid="webgl-canvas"
+            className="block max-h-full max-w-full"
+            style={{
+              width: 'auto',
+              height: 'auto',
+              maxWidth: '100%',
+              maxHeight: '100%',
+            }}
+          />
+
+          {showSplitChrome ? (
             <div
-              ref={stageRef}
-              data-testid="split-stage"
-              className="relative inline-flex max-h-full max-w-full"
-            >
-              <canvas
-                ref={canvasRef}
-                data-testid="webgl-canvas"
-                className="block max-h-full max-w-full"
-                style={{
-                  width: 'auto',
-                  height: 'auto',
-                  maxWidth: '100%',
-                  maxHeight: '100%',
-                }}
-              />
-
-              {showSplitChrome ? (
-                <div
-                  data-testid="split-handle"
-                  role="slider"
-                  aria-label="Before and after split"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(darkroom.splitPos * 100)}
-                  className="absolute inset-y-0 z-10"
-                  style={{
-                    left: splitPercent,
-                    width: 24,
-                    marginLeft: -12,
-                    cursor: 'ew-resize',
-                    touchAction: 'none',
-                  }}
-                  onPointerDown={onSplitPointerDown}
-                  onPointerMove={onSplitPointerMove}
-                  onPointerUp={onSplitPointerUp}
-                  onPointerCancel={onSplitPointerUp}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-0 bottom-0 left-1/2"
-                    style={{
-                      width: 1,
-                      marginLeft: -0.5,
-                      backgroundColor: '#f2f2f2',
-                      boxShadow: '0 0 0 1px #141414',
-                    }}
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-1/2 left-1/2 flex items-center justify-center rounded-full text-[11px]"
-                    style={{
-                      width: 24,
-                      height: 24,
-                      marginLeft: -12,
-                      marginTop: -12,
-                      color: '#141414',
-                      backgroundColor: '#f2f2f2',
-                      border: '1px solid #141414',
-                      boxShadow: '0 0 0 1px #f2f2f2',
-                    }}
-                  >
-                    ↔
-                  </span>
-                </div>
-              ) : null}
-
-              <div
-                data-testid="badge-original"
-                className="pointer-events-none absolute top-3 left-3 rounded-sm px-2 py-1 text-[10px] tracking-[0.16em] uppercase"
-                style={{
-                  color: 'var(--text-primary)',
-                  backgroundColor: 'rgba(20, 20, 20, 0.72)',
-                  opacity: badgesVisible || dragging || darkroom.showOriginal ? 1 : 0,
-                  transition: 'opacity 180ms ease',
-                }}
-              >
-                ORIGINAL
-              </div>
-              <div
-                data-testid="badge-graded"
-                className="pointer-events-none absolute top-3 right-3 rounded-sm px-2 py-1 text-[10px] tracking-[0.12em]"
-                style={{
-                  color: 'var(--text-primary)',
-                  backgroundColor: 'rgba(20, 20, 20, 0.72)',
-                  opacity: badgesVisible || dragging || darkroom.showOriginal ? 1 : 0,
-                  transition: 'opacity 180ms ease',
-                }}
-              >
-                {gradedLabel}
-              </div>
-            </div>
-
-            {!darkroom.photoReady ? (
-              <p className="absolute text-[12px]" style={{ color: 'var(--text-muted)' }}>
-                Loading sample photograph…
-              </p>
-            ) : null}
-
-            <div
-              data-testid="intensity-capsule"
-              className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-full border px-3 py-2"
+              data-testid="split-handle"
+              role="slider"
+              aria-label="Before and after split"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(darkroom.splitPos * 100)}
+              className="absolute inset-y-0 z-10"
               style={{
-                backgroundColor: 'rgba(28, 28, 28, 0.82)',
-                borderColor: 'var(--border-strong)',
+                left: splitPercent,
+                width: 24,
+                marginLeft: -12,
+                cursor: 'ew-resize',
+                touchAction: 'none',
               }}
+              onPointerDown={onSplitPointerDown}
+              onPointerMove={onSplitPointerMove}
+              onPointerUp={onSplitPointerUp}
+              onPointerCancel={onSplitPointerUp}
             >
-              <input
-                data-testid="intensity-slider"
-                type="range"
-                min={0}
-                max={100}
-                step={1}
-                value={intensityPercent}
-                aria-label="LUT intensity"
-                onChange={(event) => {
-                  setIntensity(Number(event.target.value) / 100)
+              <span
+                aria-hidden="true"
+                className="absolute top-0 bottom-0 left-1/2"
+                style={{
+                  width: 1,
+                  marginLeft: -0.5,
+                  backgroundColor: '#f2f2f2',
+                  boxShadow: '0 0 0 1px #141414',
                 }}
-                className="w-36"
-                style={{ accentColor: 'var(--text-secondary)' }}
               />
               <span
-                className="font-mono-num w-10 text-right text-[12px]"
-                data-testid="intensity-value"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                {intensityPercent}%
-              </span>
-              <button
-                type="button"
-                data-testid="split-toggle"
-                aria-pressed={darkroom.splitEnabled}
-                onClick={() => {
-                  toggleSplitEnabled()
-                  pulseBadgesRef.current()
-                }}
-                className="rounded-full border px-2.5 py-1 text-[11px] tracking-[0.08em] uppercase"
+                aria-hidden="true"
+                className="absolute top-1/2 left-1/2 flex items-center justify-center rounded-full text-[11px]"
                 style={{
-                  color: darkroom.splitEnabled ? 'var(--text-primary)' : 'var(--text-secondary)',
-                  borderColor: 'var(--border-strong)',
-                  backgroundColor: darkroom.splitEnabled ? 'var(--bg-active)' : 'var(--bg-elevated)',
+                  width: 24,
+                  height: 24,
+                  marginLeft: -12,
+                  marginTop: -12,
+                  color: '#141414',
+                  backgroundColor: '#f2f2f2',
+                  border: '1px solid #141414',
+                  boxShadow: '0 0 0 1px #f2f2f2',
                 }}
               >
-                Split
-              </button>
+                ↔
+              </span>
             </div>
-          </>
+          ) : null}
+
+          <div
+            data-testid="badge-original"
+            className="pointer-events-none absolute top-3 left-3 rounded-sm px-2 py-1 text-[10px] tracking-[0.16em] uppercase"
+            style={{
+              color: 'var(--text-primary)',
+              backgroundColor: 'rgba(20, 20, 20, 0.72)',
+              opacity: badgesVisible || dragging || darkroom.showOriginal ? 1 : 0,
+              transition: 'opacity 180ms ease',
+            }}
+          >
+            ORIGINAL
+          </div>
+          <div
+            data-testid="badge-graded"
+            className="pointer-events-none absolute top-3 right-3 rounded-sm px-2 py-1 text-[10px] tracking-[0.12em]"
+            style={{
+              color: 'var(--text-primary)',
+              backgroundColor: 'rgba(20, 20, 20, 0.72)',
+              opacity: badgesVisible || dragging || darkroom.showOriginal ? 1 : 0,
+              transition: 'opacity 180ms ease',
+            }}
+          >
+            {gradedLabel}
+          </div>
+        </div>
+
+        {!darkroom.photoReady ? (
+          <p className="absolute text-[12px]" style={{ color: 'var(--text-muted)' }}>
+            Loading sample photograph…
+          </p>
+        ) : null}
+
+        <div
+          data-testid="intensity-capsule"
+          className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-full border px-3 py-2"
+          style={{
+            backgroundColor: 'rgba(28, 28, 28, 0.82)',
+            borderColor: 'var(--border-strong)',
+          }}
+        >
+          <input
+            data-testid="intensity-slider"
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={intensityPercent}
+            aria-label="LUT intensity"
+            onChange={(event) => {
+              setIntensity(Number(event.target.value) / 100)
+            }}
+            className="w-36"
+            style={{ accentColor: 'var(--text-secondary)' }}
+          />
+          <span
+            className="font-mono-num w-10 text-right text-[12px]"
+            data-testid="intensity-value"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            {intensityPercent}%
+          </span>
+          <button
+            type="button"
+            data-testid="split-toggle"
+            aria-pressed={darkroom.splitEnabled}
+            onClick={() => {
+              toggleSplitEnabled()
+              pulseBadgesRef.current()
+            }}
+            className="rounded-full border px-2.5 py-1 text-[11px] tracking-[0.08em] uppercase"
+            style={{
+              color: darkroom.splitEnabled ? 'var(--text-primary)' : 'var(--text-secondary)',
+              borderColor: 'var(--border-strong)',
+              backgroundColor: darkroom.splitEnabled ? 'var(--bg-active)' : 'var(--bg-elevated)',
+            }}
+          >
+            Split
+          </button>
+        </div>
       </div>
     </main>
   )
