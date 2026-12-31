@@ -171,7 +171,7 @@ function LutRow({ testId, title, active, onSelect }: LutRowProps) {
       data-testid={testId}
       aria-pressed={active}
       onClick={onSelect}
-      className="relative flex h-[34px] min-w-0 w-full shrink-0 items-center rounded-[8px] border px-2.5 text-left text-[12px]"
+      className="relative flex h-[34px] min-w-0 flex-1 items-center rounded-[8px] border px-2.5 text-left text-[12px]"
       style={{
         color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
         borderColor: active ? 'var(--border-strong)' : 'var(--border-subtle)',
