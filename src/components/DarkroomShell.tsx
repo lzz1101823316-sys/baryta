@@ -1,26 +1,65 @@
-import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts'
 import { useSamplePreview } from '../hooks/useSamplePreview'
-import { DarkroomCanvas } from './DarkroomCanvas'
-import { LutRail } from './LutRail'
+import { useLocalImport } from '../hooks/useLocalImport'
+import { useUiStore } from '../hooks/useUiStore'
+import { LutSidebar } from './LutSidebar'
 import { PaletteStrip } from './PaletteStrip'
+import { SplitCanvas } from './SplitCanvas'
 import { TopToolbar } from './TopToolbar'
 
 export function DarkroomShell() {
-  useKeyboardShortcuts()
   useSamplePreview()
+  const importer = useLocalImport()
+  const { zenMode } = useUiStore()
 
   return (
     <div
       data-testid="darkroom-shell"
-      className="flex h-full w-full flex-col overflow-hidden"
+      className="relative flex h-full w-full flex-col overflow-hidden"
       style={{ backgroundColor: 'var(--bg-canvas)' }}
     >
-      <TopToolbar />
+      <TopToolbar
+        photoInputRef={importer.photoInputRef}
+        onOpenPhotoPicker={importer.openPhotoPicker}
+        onPhotoChosen={(file) => {
+          if (file) {
+            importer.importPhotoFile(file)
+          }
+        }}
+      />
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        <LutRail />
-        <DarkroomCanvas />
+        {zenMode ? null : (
+          <LutSidebar
+            lutInputRef={importer.lutInputRef}
+            onOpenLutPicker={importer.openLutPicker}
+            onLutDrop={importer.onLutDrop}
+            onLutFilesChosen={(files) => {
+              if (files) {
+                void importer.importCubeFiles(files)
+              }
+            }}
+          />
+        )}
+        <SplitCanvas />
       </div>
-      <PaletteStrip />
+      {zenMode ? null : <PaletteStrip />}
+      {importer.windowDragActive ? (
+        <div
+          data-testid="window-drop-overlay"
+          className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"
+          style={{ backgroundColor: 'rgba(20, 20, 20, 0.55)' }}
+        >
+          <p
+            className="rounded-sm border px-4 py-3 text-[13px]"
+            style={{
+              color: 'var(--text-primary)',
+              borderColor: 'var(--border-strong)',
+              backgroundColor: 'var(--bg-panel)',
+            }}
+          >
+            Drop a photograph or .cube LUTs to import locally
+          </p>
+        </div>
+      ) : null}
     </div>
   )
 }

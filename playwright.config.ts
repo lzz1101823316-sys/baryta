@@ -13,6 +13,7 @@ export default defineConfig({
     baseURL: BASE_URL,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
+    video: 'on',
     viewport: { width: 1440, height: 900 },
   },
   projects: [

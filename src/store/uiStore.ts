@@ -4,6 +4,7 @@ export type UiState = {
   viewMode: ViewMode
   photoLoaded: boolean
   paletteReady: boolean
+  zenMode: boolean
 }
 
 type Listener = () => void
@@ -14,6 +15,7 @@ let state: UiState = {
   viewMode: 'single',
   photoLoaded: false,
   paletteReady: false,
+  zenMode: false,
 }
 
 function emit(): void {
@@ -51,11 +53,25 @@ export function setPhotoLoaded(photoLoaded: boolean): void {
   emit()
 }
 
+export function setZenMode(zenMode: boolean): void {
+  if (state.zenMode === zenMode) {
+    return
+  }
+
+  state = { ...state, zenMode }
+  emit()
+}
+
+export function toggleZenMode(): void {
+  setZenMode(!state.zenMode)
+}
+
 export function resetUiStore(): void {
   state = {
     viewMode: 'single',
     photoLoaded: false,
     paletteReady: false,
+    zenMode: false,
   }
   emit()
 }
