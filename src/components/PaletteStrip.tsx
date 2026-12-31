@@ -10,6 +10,7 @@ import {
 import { serializeDesignTokens } from '../engine/tokens'
 import { useUiStore } from '../hooks/useUiStore'
 import { CopyToast } from './CopyToast'
+import { CopyIcon } from './Icons'
 import { PressableButton } from './Pressable'
 import { SPRING_SNAPPY } from './motionPresets'
 
@@ -135,11 +136,13 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
           onClick={() => {
             void copyText(serializePaletteCssVariables(visibleSwatches), 'palette', '已复制色卡')
           }}
-          className="btn-secondary px-3 py-1 text-[12px]"
+          className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1 text-[12px]"
           style={{
             color: paletteReady ? 'var(--text-primary)' : 'var(--text-muted)',
+            backgroundColor: 'var(--bg-elevated)',
           }}
         >
+          <CopyIcon size={15} />
           {copiedKey === 'palette' ? '已复制' : '复制色卡'}
         </PressableButton>
         <PressableButton

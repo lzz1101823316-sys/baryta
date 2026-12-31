@@ -32,9 +32,9 @@ describe('cardExporter', () => {
 
   it('lays out a gallery card around the graded photograph', () => {
     const layout = galleryCardLayout(1600, 900, 1200)
-    expect(layout.photoWidth).toBeLessThanOrEqual(1200 - 56 * 2)
+    expect(layout.photoWidth).toBeLessThanOrEqual(1200 - 72 * 2)
     expect(layout.photoHeight).toBeGreaterThan(0)
-    expect(layout.width).toBe(layout.photoWidth + 56 * 2)
+    expect(layout.width).toBe(layout.photoWidth + 72 * 2)
     expect(layout.height).toBeGreaterThan(layout.photoY + layout.photoHeight)
     expect(layout.paletteY).toBeGreaterThan(layout.photoY + layout.photoHeight)
     expect(layout.metaY).toBeGreaterThan(layout.paletteY)

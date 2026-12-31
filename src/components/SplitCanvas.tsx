@@ -530,12 +530,12 @@ export function SplitCanvas({ onPaletteChange, onOpenPhotoPicker }: SplitCanvasP
         {darkroom.photoUrl ? (
           <motion.div
             data-testid="intensity-capsule"
-            className="absolute bottom-4 left-1/2 z-20 flex items-center gap-3 rounded-[14px] border px-3 py-2"
+            className="absolute bottom-4 left-1/2 z-20 flex items-center gap-3 rounded-[12px] border px-3 py-2"
             initial={{ opacity: 0, y: 10, x: '-50%' }}
             animate={{ opacity: 1, y: 0, x: '-50%' }}
             transition={SPRING_SURFACE}
             style={{
-              backgroundColor: 'rgba(28, 28, 28, 0.78)',
+              backgroundColor: 'rgba(20, 20, 20, 0.88)',
               borderColor: 'var(--border-strong)',
               boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.04)',
             }}
@@ -551,10 +551,10 @@ export function SplitCanvas({ onPaletteChange, onOpenPhotoPicker }: SplitCanvasP
               onChange={(event) => {
                 setIntensity(Number(event.target.value) / 100)
               }}
-              className="w-36"
+              className="intensity-slider"
             />
             <span
-              className="font-mono-num w-10 text-right text-[12px]"
+              className="font-mono-num w-10 text-right text-[12px] tabular-nums"
               data-testid="intensity-value"
               style={{ color: 'var(--text-secondary)' }}
             >

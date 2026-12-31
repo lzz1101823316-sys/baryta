@@ -29,6 +29,7 @@ import {
 } from '../store/darkroomStore'
 import { setGridSize, setViewMode, toggleBlindCompare } from '../store/uiStore'
 import { EmptyStateDropzone } from './EmptyStateDropzone'
+import { StarIcon } from './Icons'
 import { PressableButton } from './Pressable'
 
 const IDENTITY_LUT = createIdentityCubeLut(2, 'Original')
@@ -375,7 +376,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
                 toggleBlindCompare()
                 setRevealed(false)
               }}
-              className="rounded-[8px] border px-2 py-0.5 text-[11px]"
+              className="rounded-[8px] border px-2 py-1 text-[11px]"
               style={{
                 color: blindCompare ? 'var(--text-primary)' : 'var(--text-secondary)',
                 borderColor: 'var(--border-subtle)',
@@ -388,7 +389,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
               <PressableButton
                 data-testid="blind-compare-reveal"
                 onClick={() => setRevealed((current) => !current)}
-                className="rounded-[8px] border px-2 py-0.5 text-[11px]"
+                className="rounded-[8px] border px-2 py-1 text-[11px]"
                 style={{
                   color: 'var(--text-secondary)',
                   borderColor: 'var(--border-subtle)',
@@ -412,7 +413,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
               data-testid="contact-sheet-prev"
               disabled={safePage <= 0}
               onClick={() => setPage((current) => Math.max(0, current - 1))}
-              className="rounded-[8px] border px-2 py-0.5 text-[11px]"
+              className="rounded-[8px] border px-2 py-1 text-[11px]"
               style={{
                 color: safePage <= 0 ? 'var(--text-muted)' : 'var(--text-secondary)',
                 borderColor: 'var(--border-subtle)',
@@ -425,7 +426,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
               data-testid="contact-sheet-next"
               disabled={safePage >= pageCount - 1}
               onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}
-              className="rounded-[8px] border px-2 py-0.5 text-[11px]"
+              className="rounded-[8px] border px-2 py-1 text-[11px]"
               style={{
                 color: safePage >= pageCount - 1 ? 'var(--text-muted)' : 'var(--text-secondary)',
                 borderColor: 'var(--border-subtle)',
@@ -437,7 +438,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
             <PressableButton
               data-testid="contact-sheet-open-split"
               onClick={() => setViewMode('single')}
-              className="btn-secondary px-2 py-0.5 text-[11px]"
+              className="btn-secondary px-2 py-1 text-[11px]"
             >
               打开分屏
             </PressableButton>
@@ -559,9 +560,9 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
                             toggleLutStar(look.lutId)
                           }
                         }}
-                        className="star-toggle text-[12px]"
+                        className="star-toggle inline-flex h-6 w-6 items-center justify-center rounded-[8px]"
                       >
-                        {look.starred ? '★' : '☆'}
+                        <StarIcon filled={look.starred} size={15} />
                       </PressableButton>
                     )}
                   </div>
@@ -603,7 +604,7 @@ function GridSizeButton({ label, active, testId, onSelect }: GridSizeButtonProps
       data-testid={testId}
       aria-pressed={active}
       onClick={onSelect}
-      className="rounded-[8px] border px-2 py-0.5 text-[11px]"
+      className="rounded-[8px] border px-2 py-1 text-[11px]"
       style={{
         color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
         borderColor: 'var(--border-subtle)',

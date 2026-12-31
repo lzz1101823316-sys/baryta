@@ -32,7 +32,7 @@ test('boots the 4-zone darkroom shell with zero page errors and no vertical scro
   await expect(canvas).toBeVisible()
   await expect(palette).toBeVisible()
 
-  await expect(page.getByTestId('zone-toolbar').getByText('BARYTA', { exact: true })).toBeVisible()
+  await expect(page.getByTestId('brand-wordmark')).toHaveText('Baryta')
   await expect(page.getByTestId('privacy-badge')).toHaveText('本地运行 · 零上传')
   await expect(page.getByTestId('copy-tokens')).toBeVisible()
   await expect(page.getByTestId('lut-dropzone')).toBeVisible()

@@ -8,6 +8,7 @@ import {
   setStarredOnly,
   toggleLutStar,
 } from '../store/darkroomStore'
+import { CubeIcon, StarIcon } from './Icons'
 import { PressableButton } from './Pressable'
 import { SPRING_SNAPPY } from './motionPresets'
 
@@ -38,14 +39,14 @@ export function LutSidebar({
       }}
     >
       <div
-        className="flex h-9 items-center justify-between border-b px-3 text-[11px] tracking-[0.08em]"
+        className="flex h-9 items-center justify-between border-b px-3 text-[11px]"
         style={{
-          color: 'var(--text-muted)',
+          color: 'var(--text-secondary)',
           borderColor: 'var(--border-subtle)',
         }}
       >
-        <span>LUT 预设</span>
-        <label className="flex items-center gap-1.5 tracking-normal">
+        <span className="leading-none">LUT 预设</span>
+        <label className="flex items-center gap-1.5 leading-none">
           <input
             data-testid="starred-only-filter"
             type="checkbox"
@@ -54,7 +55,7 @@ export function LutSidebar({
               setStarredOnly(event.target.checked)
             }}
           />
-          <span style={{ color: 'var(--text-secondary)' }}>仅看收藏</span>
+          <span>仅看收藏</span>
         </label>
       </div>
 
@@ -67,17 +68,19 @@ export function LutSidebar({
             event.stopPropagation()
           }}
           onDrop={onLutDrop}
-          className="flex min-h-[72px] shrink-0 flex-col items-center justify-center rounded-[10px] border border-dashed px-3 text-center"
+          className="flex min-h-[72px] shrink-0 flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed px-3 text-center"
           style={{
             borderColor: 'var(--border-strong)',
             backgroundColor: 'var(--bg-canvas)',
             boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.04)',
+            color: 'var(--text-secondary)',
           }}
         >
+          <CubeIcon size={16} />
           <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
             拖入 .cube 文件
           </p>
-          <p className="mt-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+          <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
             或点击批量导入
           </p>
         </PressableButton>
@@ -122,13 +125,13 @@ export function LutSidebar({
                   aria-label={entry.starred ? `取消收藏 ${entry.title}` : `收藏 ${entry.title}`}
                   aria-pressed={entry.starred}
                   onClick={() => toggleLutStar(entry.id)}
-                  className="star-toggle h-[34px] w-8 shrink-0 rounded-[8px] border text-[13px]"
+                  className="star-toggle inline-flex h-[34px] w-8 shrink-0 items-center justify-center rounded-[8px] border"
                   style={{
                     borderColor: 'var(--border-subtle)',
                     backgroundColor: 'var(--bg-elevated)',
                   }}
                 >
-                  {entry.starred ? '★' : '☆'}
+                  <StarIcon filled={entry.starred} size={16} />
                 </PressableButton>
               </div>
             )

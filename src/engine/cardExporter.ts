@@ -27,6 +27,7 @@ export type GalleryCardInput = {
   lutTitle: string
   intensityPercent: number
   exifLine: string
+  photoFileName?: string | null
   frame: GalleryFrameStyle
   maxEdge?: number
 }
@@ -41,9 +42,12 @@ export type GradedPhotoExportOptions = {
 
 const IDENTITY_LUT = createIdentityCubeLut(2, 'Original')
 const DEFAULT_CARD_MAX_EDGE = 2400
-const CARD_PADDING = 56
-const CARD_PALETTE_HEIGHT = 44
-const CARD_META_HEIGHT = 92
+const CARD_PADDING = 72
+const CARD_PHOTO_GAP = 32
+const CARD_PALETTE_HEIGHT = 52
+const CARD_PALETTE_GAP = 24
+const CARD_META_HEIGHT = 108
+const CARD_SWATCH_HEIGHT = 20
 
 export function mimeForFormat(format: PhotoExportFormat): string {
   return format === 'jpeg' ? 'image/jpeg' : 'image/png'
@@ -78,7 +82,14 @@ export function galleryCardLayout(
   const drawWidth = Math.max(1, Math.round(safeWidth * scale))
   const drawHeight = Math.max(1, Math.round(safeHeight * scale))
   const width = drawWidth + CARD_PADDING * 2
-  const height = CARD_PADDING + drawHeight + 28 + CARD_PALETTE_HEIGHT + CARD_META_HEIGHT
+  const height =
+    CARD_PADDING +
+    drawHeight +
+    CARD_PHOTO_GAP +
+    CARD_PALETTE_HEIGHT +
+    CARD_PALETTE_GAP +
+    CARD_META_HEIGHT +
+    CARD_PADDING
 
   return {
     width,
@@ -87,8 +98,8 @@ export function galleryCardLayout(
     photoY: CARD_PADDING,
     photoWidth: drawWidth,
     photoHeight: drawHeight,
-    paletteY: CARD_PADDING + drawHeight + 28,
-    metaY: CARD_PADDING + drawHeight + 28 + CARD_PALETTE_HEIGHT + 18,
+    paletteY: CARD_PADDING + drawHeight + CARD_PHOTO_GAP,
+    metaY: CARD_PADDING + drawHeight + CARD_PHOTO_GAP + CARD_PALETTE_HEIGHT + CARD_PALETTE_GAP,
   }
 }
 
@@ -176,6 +187,14 @@ export function renderGalleryCard(input: GalleryCardInput): HTMLCanvasElement {
     layout.photoWidth,
     layout.photoHeight,
   )
+  context.strokeStyle = palette.frame
+  context.lineWidth = 1
+  context.strokeRect(
+    layout.photoX - 0.5,
+    layout.photoY - 0.5,
+    layout.photoWidth + 1,
+    layout.photoHeight + 1,
+  )
 
   drawPaletteStrip(context, layout, input.swatches, palette)
   drawMeta(context, layout, input, palette)
@@ -225,16 +244,19 @@ function drawPaletteStrip(
   palette: FramePalette,
 ): void {
   const count = Math.max(1, swatches.length)
-  const gap = 10
-  const swatchWidth = (layout.photoWidth - gap * (count - 1)) / count
+  const swatchWidth = layout.photoWidth / count
 
   swatches.forEach((swatch, index) => {
-    const x = layout.photoX + index * (swatchWidth + gap)
+    const x = layout.photoX + index * swatchWidth
     context.fillStyle = swatch.hex
-    context.fillRect(x, layout.paletteY, swatchWidth, 18)
-    context.fillStyle = palette.muted
-    context.font = '12px "JetBrains Mono", ui-monospace, monospace'
-    context.fillText(swatch.hex, x, layout.paletteY + 36)
+    context.fillRect(x, layout.paletteY, swatchWidth, CARD_SWATCH_HEIGHT)
+    if (swatchWidth >= 52) {
+      context.fillStyle = palette.muted
+      context.font = '11px "JetBrains Mono", ui-monospace, monospace'
+      context.textAlign = 'center'
+      context.fillText(swatch.hex, x + swatchWidth / 2, layout.paletteY + 40)
+      context.textAlign = 'left'
+    }
   })
 }
 
@@ -244,22 +266,48 @@ function drawMeta(
   input: GalleryCardInput,
   palette: FramePalette,
 ): void {
-  context.fillStyle = palette.text
-  context.font = '600 20px ui-sans-serif, system-ui, sans-serif'
-  context.fillText(`${input.lutTitle}  ·  ${input.intensityPercent}%`, layout.photoX, layout.metaY)
-
-  context.fillStyle = palette.muted
-  context.font = '14px ui-sans-serif, system-ui, sans-serif'
-  context.fillText(input.exifLine, layout.photoX, layout.metaY + 28)
+  const caption =
+    input.exifLine && input.exifLine !== '无 EXIF 信息'
+      ? input.exifLine
+      : (input.photoFileName ?? input.exifLine)
 
   context.fillStyle = palette.faint
-  context.font = '12px ui-sans-serif, system-ui, sans-serif'
-  context.fillText('BARYTA  ·  本地运行 · 零上传', layout.photoX, layout.metaY + 52)
+  context.font = '12px "JetBrains Mono", ui-monospace, monospace'
+  context.fillText('Baryta', layout.photoX, layout.metaY)
+
+  context.fillStyle = palette.text
+  context.font = '500 16px "JetBrains Mono", ui-monospace, monospace'
+  context.fillText(
+    `${input.lutTitle}  ·  ${input.intensityPercent}%`,
+    layout.photoX,
+    layout.metaY + 28,
+  )
+
+  context.fillStyle = palette.muted
+  context.font = '12px "JetBrains Mono", ui-monospace, monospace'
+  context.fillText(fitCaption(context, caption, layout.photoWidth), layout.photoX, layout.metaY + 52)
+}
+
+function fitCaption(
+  context: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+): string {
+  if (context.measureText(text).width <= maxWidth) {
+    return text
+  }
+
+  let next = text
+  while (next.length > 1 && context.measureText(`${next}…`).width > maxWidth) {
+    next = next.slice(0, -1)
+  }
+  return `${next}…`
 }
 
 type FramePalette = {
   background: string
   photoWell: string
+  frame: string
   text: string
   muted: string
   faint: string
@@ -269,7 +317,8 @@ function framePalette(frame: GalleryFrameStyle): FramePalette {
   if (frame === 'paper') {
     return {
       background: '#f2f2f2',
-      photoWell: '#d6d6d6',
+      photoWell: '#e6e6e6',
+      frame: '#d6d6d6',
       text: '#1c1c1c',
       muted: '#595959',
       faint: '#8c8c8c',
@@ -279,6 +328,7 @@ function framePalette(frame: GalleryFrameStyle): FramePalette {
   return {
     background: DARKROOM_TOKENS.bgCanvas,
     photoWell: DARKROOM_TOKENS.bgElevated,
+    frame: DARKROOM_TOKENS.borderStrong,
     text: DARKROOM_TOKENS.textPrimary,
     muted: DARKROOM_TOKENS.textSecondary,
     faint: DARKROOM_TOKENS.textMuted,
