@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { DARKROOM_LAYOUT } from '../engine/layout'
 import { createIdentityCubeLut } from '../engine/lutSample'
+import { readCanvasImageData } from '../engine/paletteExtractor'
 import { LutWebGLRenderer } from '../engine/webglRenderer'
 import { useDarkroomStore } from '../hooks/useDarkroomStore'
 import { shouldIgnoreShortcut } from '../hooks/shortcutGuards'
@@ -20,7 +21,7 @@ const IDENTITY_LUT = createIdentityCubeLut(2, 'Original')
 const BADGE_FADE_MS = 1200
 
 export type SplitCanvasProps = {
-  onPaletteChange?: (image: HTMLImageElement) => void
+  onPaletteChange?: (graded: ImageData) => void
 }
 
 export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
@@ -44,6 +45,7 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
   const pulseBadgesRef = useRef<() => void>(() => {})
   const renderViewRef = useRef<() => void>(() => {})
   const applyGradeRef = useRef<(notifyPalette: boolean) => void>(() => {})
+  const notifyPaletteRef = useRef<() => void>(() => {})
 
   const selectedLut = getSelectedLut(darkroom)
   const intensityPercent = Math.round(darkroom.intensity * 100)
@@ -95,7 +97,7 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
       uploadedLutIdRef.current = selected?.id ?? null
       renderView()
       if (notifyPalette) {
-        onPaletteChangeRef.current?.(image)
+        notifyPaletteRef.current()
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'WebGL2 render failed.'
@@ -107,6 +109,29 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
     onPaletteChangeRef.current = onPaletteChange
   }, [onPaletteChange])
 
+  function notifyGradedPalette(): void {
+    const renderer = rendererRef.current
+    if (!renderer || !imageRef.current || !onPaletteChangeRef.current) {
+      return
+    }
+
+    try {
+      renderer.render({
+        intensity: viewRef.current.intensity,
+        splitPos: 0,
+        showOriginal: false,
+      })
+      const scratch = document.createElement('canvas')
+      renderer.copyFrameTo(scratch)
+      onPaletteChangeRef.current(readCanvasImageData(scratch))
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Palette capture failed.'
+      setDarkroomError(message)
+    } finally {
+      renderViewRef.current()
+    }
+  }
+
   useEffect(() => {
     viewRef.current = {
       intensity: darkroom.intensity,
@@ -117,6 +142,7 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
     pulseBadgesRef.current = pulseBadges
     renderViewRef.current = renderView
     applyGradeRef.current = applyGrade
+    notifyPaletteRef.current = notifyGradedPalette
   })
 
   useEffect(() => {
@@ -186,7 +212,6 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
       try {
         renderer.setLut(selected ? selected.lut : IDENTITY_LUT)
         uploadedLutIdRef.current = nextLutId
-        onPaletteChangeRef.current?.(imageRef.current)
       } catch (error) {
         const message = error instanceof Error ? error.message : 'WebGL2 LUT upload failed.'
         setDarkroomError(message)
@@ -195,6 +220,7 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
     }
 
     renderViewRef.current()
+    notifyPaletteRef.current()
   }, [darkroom.intensity, darkroom.selectedLutId, darkroom.luts])
 
   useEffect(() => {

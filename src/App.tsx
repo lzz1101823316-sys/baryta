@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { DarkroomShell } from './components/DarkroomShell'
 import { shouldIgnoreShortcut } from './hooks/shortcutGuards'
 import { selectAdjacentLut } from './store/darkroomStore'
-import { setViewMode, toggleViewMode, toggleZenMode } from './store/uiStore'
+import { getUiState, setExportOpen, setViewMode, toggleViewMode, toggleZenMode } from './store/uiStore'
 
 export default function App() {
   useEffect(() => {
@@ -35,6 +35,13 @@ export default function App() {
       if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
         event.preventDefault()
         selectAdjacentLut(1)
+        return
+      }
+
+      if (event.key === 'e' || event.key === 'E') {
+        if (getUiState().photoLoaded) {
+          setExportOpen(true)
+        }
         return
       }
 

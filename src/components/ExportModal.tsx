@@ -1,0 +1,421 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  clampJpegQuality,
+  downloadBlob,
+  exportFilename,
+  exportGalleryCardBlob,
+  exportGradedPhotoBlob,
+  renderGalleryCard,
+  renderGradedPhotoCanvas,
+  type ExportMode,
+  type GalleryFrameStyle,
+  type PhotoExportFormat,
+} from '../engine/cardExporter'
+import { formatExifLine, type PhotoExif } from '../engine/exifReader'
+import type { PaletteSwatch } from '../engine/paletteExtractor'
+import type { CubeLut } from '../engine/cubeParser'
+
+type ExportModalProps = {
+  open: boolean
+  photoUrl: string | null
+  photoFileName: string | null
+  lut: CubeLut | null
+  lutTitle: string
+  intensity: number
+  swatches: readonly PaletteSwatch[]
+  exif: PhotoExif
+  onClose: () => void
+}
+
+export function ExportModal({
+  open,
+  photoUrl,
+  photoFileName,
+  lut,
+  lutTitle,
+  intensity,
+  swatches,
+  exif,
+  onClose,
+}: ExportModalProps) {
+  const [mode, setMode] = useState<ExportMode>('photo')
+  const [format, setFormat] = useState<PhotoExportFormat>('png')
+  const [quality, setQuality] = useState(0.92)
+  const [frame, setFrame] = useState<GalleryFrameStyle>('dark')
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [previewMode, setPreviewMode] = useState<ExportMode>('photo')
+  const [previewFrame, setPreviewFrame] = useState<GalleryFrameStyle>('dark')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const intensityPercent = Math.round(intensity * 100)
+  const exifLine = useMemo(() => formatExifLine(exif), [exif])
+
+  useEffect(() => {
+    if (!open) {
+      return
+    }
+
+    function onKeyDown(event: KeyboardEvent): void {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onClose()
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open, onClose])
+
+  useEffect(() => {
+    if (!open || !photoUrl) {
+      return
+    }
+
+    const previewPhotoUrl = photoUrl
+    let cancelled = false
+    let objectUrl: string | null = null
+
+    async function buildPreview(): Promise<void> {
+      setBusy(true)
+      setError(null)
+      try {
+        const image = await decodePhoto(previewPhotoUrl)
+        const graded = await renderGradedPhotoCanvas(image, lut, intensity)
+        const previewCanvas =
+          mode === 'card'
+            ? renderGalleryCard({
+                photo: graded,
+                photoWidth: graded.width,
+                photoHeight: graded.height,
+                swatches,
+                lutTitle,
+                intensityPercent,
+                exifLine,
+                frame,
+                maxEdge: 960,
+              })
+            : graded
+
+        const blob = await new Promise<Blob>((resolve, reject) => {
+          previewCanvas.toBlob((next) => {
+            if (!next) {
+              reject(new Error('Preview render produced an empty image.'))
+              return
+            }
+            resolve(next)
+          }, 'image/png')
+        })
+
+        if (cancelled) {
+          return
+        }
+
+        objectUrl = URL.createObjectURL(blob)
+        setPreviewUrl((current) => {
+          if (current) {
+            URL.revokeObjectURL(current)
+          }
+          return objectUrl
+        })
+        setPreviewMode(mode)
+        setPreviewFrame(frame)
+      } catch (previewError) {
+        if (!cancelled) {
+          const message =
+            previewError instanceof Error ? previewError.message : 'Unable to render the export preview.'
+          setError(message)
+        }
+      } finally {
+        if (!cancelled) {
+          setBusy(false)
+        }
+      }
+    }
+
+    void buildPreview()
+
+    return () => {
+      cancelled = true
+    }
+  }, [open, photoUrl, lut, intensity, mode, swatches, lutTitle, intensityPercent, exifLine, frame])
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl)
+      }
+    }
+  }, [previewUrl])
+
+  if (!open) {
+    return null
+  }
+
+  async function handleDownload(): Promise<void> {
+    if (!photoUrl) {
+      return
+    }
+
+    setBusy(true)
+    setError(null)
+    try {
+      const image = await decodePhoto(photoUrl)
+      const graded = await renderGradedPhotoCanvas(image, lut, intensity)
+      const blob =
+        mode === 'card'
+          ? await exportGalleryCardBlob(
+              {
+                photo: graded,
+                photoWidth: graded.width,
+                photoHeight: graded.height,
+                swatches,
+                lutTitle,
+                intensityPercent,
+                exifLine,
+                frame,
+              },
+              format,
+              quality,
+            )
+          : await exportGradedPhotoBlob({
+              image,
+              lut,
+              intensity,
+              format,
+              quality,
+            })
+
+      downloadBlob(blob, exportFilename(mode, format))
+    } catch (downloadError) {
+      const message =
+        downloadError instanceof Error ? downloadError.message : 'Unable to export the photograph.'
+      setError(message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div
+      data-testid="export-modal"
+      className="absolute inset-0 z-40 flex items-center justify-center p-6"
+      style={{ backgroundColor: 'rgba(20, 20, 20, 0.72)' }}
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="export-modal-title"
+        className="flex max-h-full w-[min(920px,100%)] flex-col overflow-hidden rounded-sm border"
+        style={{
+          backgroundColor: 'var(--bg-panel)',
+          borderColor: 'var(--border-strong)',
+        }}
+        onClick={(event) => {
+          event.stopPropagation()
+        }}
+      >
+        <div
+          className="flex h-11 shrink-0 items-center justify-between border-b px-4"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
+          <h2 id="export-modal-title" className="text-[13px] tracking-[0.14em] uppercase">
+            Export
+          </h2>
+          <button
+            type="button"
+            data-testid="export-modal-close"
+            onClick={onClose}
+            className="rounded-sm border px-2 py-0.5 text-[12px]"
+            style={{
+              color: 'var(--text-secondary)',
+              borderColor: 'var(--border-subtle)',
+              backgroundColor: 'var(--bg-elevated)',
+            }}
+          >
+            Close
+          </button>
+        </div>
+
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.3fr)_280px] gap-4 overflow-hidden p-4">
+          <div
+            data-testid="export-preview"
+            className="flex min-h-[280px] items-center justify-center overflow-hidden rounded-sm border"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              backgroundColor: 'var(--bg-canvas)',
+            }}
+          >
+            {previewUrl ? (
+              <img
+                data-testid="export-preview-image"
+                data-preview-mode={previewMode}
+                data-preview-frame={previewFrame}
+                src={previewUrl}
+                alt={previewMode === 'card' ? 'Gallery card preview' : 'Graded photo preview'}
+                className="max-h-full max-w-full object-contain"
+              />
+            ) : (
+              <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                {busy ? 'Rendering preview…' : 'Preview unavailable'}
+              </p>
+            )}
+          </div>
+
+          <div className="flex min-h-0 flex-col gap-3 overflow-auto">
+            <div className="flex rounded-sm border p-0.5" style={{ borderColor: 'var(--border-subtle)' }}>
+              <ModeButton
+                label="Photo"
+                testId="export-mode-photo"
+                active={mode === 'photo'}
+                onSelect={() => setMode('photo')}
+              />
+              <ModeButton
+                label="Gallery Card"
+                testId="export-mode-card"
+                active={mode === 'card'}
+                onSelect={() => setMode('card')}
+              />
+            </div>
+
+            <label className="flex flex-col gap-1 text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+              Format
+              <select
+                data-testid="export-format"
+                value={format}
+                onChange={(event) => {
+                  setFormat(event.target.value === 'jpeg' ? 'jpeg' : 'png')
+                }}
+                className="rounded-sm border px-2 py-1"
+                style={{
+                  color: 'var(--text-primary)',
+                  borderColor: 'var(--border-strong)',
+                  backgroundColor: 'var(--bg-elevated)',
+                }}
+              >
+                <option value="png">PNG</option>
+                <option value="jpeg">JPEG</option>
+              </select>
+            </label>
+
+            {format === 'jpeg' ? (
+              <label className="flex flex-col gap-1 text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+                JPEG quality
+                <input
+                  data-testid="export-quality"
+                  type="range"
+                  min={40}
+                  max={100}
+                  value={Math.round(clampJpegQuality(quality) * 100)}
+                  onChange={(event) => {
+                    setQuality(Number(event.target.value) / 100)
+                  }}
+                />
+                <span className="font-mono-num" data-testid="export-quality-value">
+                  {Math.round(clampJpegQuality(quality) * 100)}%
+                </span>
+              </label>
+            ) : null}
+
+            {mode === 'card' ? (
+              <div className="flex rounded-sm border p-0.5" style={{ borderColor: 'var(--border-subtle)' }}>
+                <ModeButton
+                  label="Dark frame"
+                  testId="export-frame-dark"
+                  active={frame === 'dark'}
+                  onSelect={() => setFrame('dark')}
+                />
+                <ModeButton
+                  label="Paper frame"
+                  testId="export-frame-paper"
+                  active={frame === 'paper'}
+                  onSelect={() => setFrame('paper')}
+                />
+              </div>
+            ) : null}
+
+            <div className="rounded-sm border p-2" style={{ borderColor: 'var(--border-subtle)' }}>
+              <p className="text-[11px] tracking-[0.12em] uppercase" style={{ color: 'var(--text-muted)' }}>
+                Look
+              </p>
+              <p className="mt-1 text-[12px]" data-testid="export-lut-title">
+                {lutTitle} · {intensityPercent}%
+              </p>
+              <p
+                className="mt-2 text-[11px] leading-5"
+                data-testid="export-exif-line"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                {exifLine}
+              </p>
+              {photoFileName ? (
+                <p className="mt-1 truncate text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                  {photoFileName}
+                </p>
+              ) : null}
+            </div>
+
+            {error ? (
+              <p className="text-[12px]" style={{ color: 'var(--status-error)' }}>
+                {error}
+              </p>
+            ) : null}
+
+            <button
+              type="button"
+              data-testid="export-download-button"
+              disabled={busy || !photoUrl}
+              onClick={() => {
+                void handleDownload()
+              }}
+              className="mt-auto rounded-sm border px-3 py-2 text-[12px]"
+              style={{
+                color: 'var(--text-primary)',
+                borderColor: 'var(--border-strong)',
+                backgroundColor: 'var(--bg-elevated)',
+              }}
+            >
+              {busy ? 'Preparing…' : 'Download'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+type ModeButtonProps = {
+  label: string
+  testId: string
+  active: boolean
+  onSelect: () => void
+}
+
+function ModeButton({ label, testId, active, onSelect }: ModeButtonProps) {
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      aria-pressed={active}
+      onClick={onSelect}
+      className="flex-1 rounded-[2px] px-2 py-1 text-[12px]"
+      style={{
+        backgroundColor: active ? 'var(--bg-active)' : 'transparent',
+        color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
+      }}
+    >
+      {label}
+    </button>
+  )
+}
+
+async function decodePhoto(photoUrl: string): Promise<HTMLImageElement> {
+  const image = new Image()
+  image.decoding = 'async'
+  image.src = photoUrl
+  await image.decode()
+  return image
+}

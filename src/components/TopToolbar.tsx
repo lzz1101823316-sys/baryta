@@ -7,12 +7,14 @@ type TopToolbarProps = {
   photoInputRef: RefObject<HTMLInputElement | null>
   onOpenPhotoPicker: () => void
   onPhotoChosen: (file: File | null) => void
+  onExport: () => void
 }
 
 export function TopToolbar({
   photoInputRef,
   onOpenPhotoPicker,
   onPhotoChosen,
+  onExport,
 }: TopToolbarProps) {
   const { viewMode, photoLoaded } = useUiStore()
 
@@ -102,8 +104,9 @@ export function TopToolbar({
       <button
         type="button"
         data-testid="export-button"
-        disabled
-        title="Export lands in a later change"
+        disabled={!photoLoaded}
+        title={photoLoaded ? 'Export graded photo or gallery card' : 'Load a photograph to export'}
+        onClick={onExport}
         className="rounded-sm border px-3 py-1 text-[12px]"
         style={{
           color: photoLoaded ? 'var(--text-primary)' : 'var(--text-muted)',

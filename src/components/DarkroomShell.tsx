@@ -1,7 +1,17 @@
+import { useEffect, useState } from 'react'
+import { emptyPhotoExif, readPhotoExif, type PhotoExif } from '../engine/exifReader'
+import {
+  extractPaletteFromImageData,
+  type PaletteSwatch,
+} from '../engine/paletteExtractor'
 import { useSamplePreview } from '../hooks/useSamplePreview'
 import { useLocalImport } from '../hooks/useLocalImport'
+import { useDarkroomStore } from '../hooks/useDarkroomStore'
 import { useUiStore } from '../hooks/useUiStore'
+import { getSelectedLut } from '../store/darkroomStore'
+import { setExportOpen, setPaletteReady } from '../store/uiStore'
 import { ContactSheetGrid } from './ContactSheetGrid'
+import { ExportModal } from './ExportModal'
 import { LutSidebar } from './LutSidebar'
 import { PaletteStrip } from './PaletteStrip'
 import { SplitCanvas } from './SplitCanvas'
@@ -10,7 +20,58 @@ import { TopToolbar } from './TopToolbar'
 export function DarkroomShell() {
   useSamplePreview()
   const importer = useLocalImport()
-  const { zenMode, viewMode } = useUiStore()
+  const darkroom = useDarkroomStore()
+  const { zenMode, viewMode, exportOpen } = useUiStore()
+  const [swatches, setSwatches] = useState<PaletteSwatch[]>([])
+  const [exif, setExif] = useState<PhotoExif>(emptyPhotoExif())
+
+  const selectedLut = getSelectedLut(darkroom)
+  const lutTitle = selectedLut?.title ?? 'Original'
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadExif(): Promise<void> {
+      if (darkroom.photoBlob) {
+        const next = await readPhotoExif(darkroom.photoBlob)
+        if (!cancelled) {
+          setExif(next)
+        }
+        return
+      }
+
+      if (!darkroom.photoUrl) {
+        if (!cancelled) {
+          setExif(emptyPhotoExif())
+        }
+        return
+      }
+
+      try {
+        const response = await fetch(darkroom.photoUrl)
+        const blob = await response.blob()
+        const next = await readPhotoExif(blob)
+        if (!cancelled) {
+          setExif(next)
+        }
+      } catch {
+        if (!cancelled) {
+          setExif(emptyPhotoExif())
+        }
+      }
+    }
+
+    void loadExif()
+    return () => {
+      cancelled = true
+    }
+  }, [darkroom.photoBlob, darkroom.photoUrl])
+
+  function handlePaletteChange(graded: ImageData): void {
+    const next = extractPaletteFromImageData(graded)
+    setSwatches(next)
+    setPaletteReady(next.length === 5)
+  }
 
   return (
     <div
@@ -26,6 +87,9 @@ export function DarkroomShell() {
             importer.importPhotoFile(file)
           }
         }}
+        onExport={() => {
+          setExportOpen(true)
+        }}
       />
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {zenMode ? null : (
@@ -40,9 +104,13 @@ export function DarkroomShell() {
             }}
           />
         )}
-        {viewMode === 'grid' ? <ContactSheetGrid /> : <SplitCanvas />}
+        {viewMode === 'grid' ? (
+          <ContactSheetGrid onPaletteChange={handlePaletteChange} />
+        ) : (
+          <SplitCanvas onPaletteChange={handlePaletteChange} />
+        )}
       </div>
-      {zenMode ? null : <PaletteStrip />}
+      {zenMode ? null : <PaletteStrip swatches={swatches} />}
       {importer.windowDragActive ? (
         <div
           data-testid="window-drop-overlay"
@@ -61,6 +129,19 @@ export function DarkroomShell() {
           </p>
         </div>
       ) : null}
+      <ExportModal
+        open={exportOpen}
+        photoUrl={darkroom.photoUrl}
+        photoFileName={darkroom.photoFileName}
+        lut={selectedLut?.lut ?? null}
+        lutTitle={lutTitle}
+        intensity={darkroom.intensity}
+        swatches={swatches}
+        exif={exif}
+        onClose={() => {
+          setExportOpen(false)
+        }}
+      />
     </div>
   )
 }

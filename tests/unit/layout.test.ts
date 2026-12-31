@@ -21,6 +21,7 @@ describe('ui store', () => {
       zenMode: false,
       gridSize: 2,
       blindCompare: false,
+      exportOpen: false,
     })
 
     setViewMode('grid')
