@@ -14,6 +14,7 @@ import {
 import { formatExifLine, type PhotoExif } from '../engine/exifReader'
 import type { PaletteSwatch } from '../engine/paletteExtractor'
 import type { CubeLut } from '../engine/cubeParser'
+import { decodePhotoUrl } from '../engine/photoDecode'
 
 type ExportModalProps = {
   open: boolean
@@ -82,7 +83,7 @@ export function ExportModal({
       setBusy(true)
       setError(null)
       try {
-        const image = await decodePhoto(previewPhotoUrl)
+        const image = await decodePhotoUrl(previewPhotoUrl)
         const graded = await renderGradedPhotoCanvas(image, lut, intensity)
         const previewCanvas =
           mode === 'card'
@@ -162,7 +163,7 @@ export function ExportModal({
     setBusy(true)
     setError(null)
     try {
-      const image = await decodePhoto(photoUrl)
+      const image = await decodePhotoUrl(photoUrl)
       const graded = await renderGradedPhotoCanvas(image, lut, intensity)
       const blob =
         mode === 'card'
@@ -256,7 +257,7 @@ export function ExportModal({
                 data-preview-frame={previewFrame}
                 src={previewUrl}
                 alt={previewMode === 'card' ? 'Gallery card preview' : 'Graded photo preview'}
-                className="max-h-full max-w-full object-contain"
+                className="h-auto w-auto max-h-full max-w-full object-contain"
               />
             ) : (
               <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
@@ -410,12 +411,4 @@ function ModeButton({ label, testId, active, onSelect }: ModeButtonProps) {
       {label}
     </button>
   )
-}
-
-async function decodePhoto(photoUrl: string): Promise<HTMLImageElement> {
-  const image = new Image()
-  image.decoding = 'async'
-  image.src = photoUrl
-  await image.decode()
-  return image
 }

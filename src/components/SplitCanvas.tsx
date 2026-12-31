@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { fitContain, type Size2D } from '../engine/aspectFit'
 import { DARKROOM_LAYOUT } from '../engine/layout'
 import { createIdentityCubeLut } from '../engine/lutSample'
 import { readCanvasImageData } from '../engine/paletteExtractor'
-import { decodePhotoUrl } from '../engine/photoDecode'
+import { decodePhotoUrl, readPhotoSize } from '../engine/photoDecode'
 import { LutWebGLRenderer } from '../engine/webglRenderer'
 import { useDarkroomStore } from '../hooks/useDarkroomStore'
 import { subscribeGuardedKeyDown } from '../hooks/shortcutGuards'
@@ -27,9 +28,12 @@ export type SplitCanvasProps = {
 
 export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
   const darkroom = useDarkroomStore()
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const canvasStageRef = useRef<HTMLDivElement | null>(null)
   const stageRef = useRef<HTMLDivElement | null>(null)
   const rendererRef = useRef<LutWebGLRenderer | null>(null)
   const imageRef = useRef<HTMLImageElement | null>(null)
+  const photoSizeRef = useRef<Size2D | null>(null)
   const uploadedLutIdRef = useRef<string | null | undefined>(undefined)
   const onPaletteChangeRef = useRef(onPaletteChange)
   const viewRef = useRef({
@@ -46,6 +50,7 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
   const renderViewRef = useRef<() => void>(() => {})
   const applyGradeRef = useRef<(notifyPalette: boolean) => void>(() => {})
   const notifyPaletteRef = useRef<() => void>(() => {})
+  const fitPhotoRef = useRef<() => void>(() => {})
 
   const selectedLut = getSelectedLut(darkroom)
   const intensityPercent = Math.round(darkroom.intensity * 100)
@@ -81,6 +86,28 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
       const message = error instanceof Error ? error.message : 'WebGL2 render failed.'
       setDarkroomError(message)
     }
+  }
+
+  function fitPhotoToStage(): void {
+    const stage = canvasStageRef.current
+    const canvas = canvasRef.current
+    const photoSize = photoSizeRef.current
+    if (!stage || !canvas || !photoSize) {
+      return
+    }
+
+    const next = fitContain(photoSize, {
+      width: stage.clientWidth,
+      height: stage.clientHeight,
+    })
+    if (next.width <= 0 || next.height <= 0) {
+      return
+    }
+
+    canvas.style.width = `${next.width}px`
+    canvas.style.height = `${next.height}px`
+    canvas.style.maxWidth = 'none'
+    canvas.style.maxHeight = 'none'
   }
 
   function applyGrade(notifyPalette: boolean): void {
@@ -143,6 +170,7 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
     renderViewRef.current = renderView
     applyGradeRef.current = applyGrade
     notifyPaletteRef.current = notifyGradedPalette
+    fitPhotoRef.current = fitPhotoToStage
   })
 
   useEffect(() => {
@@ -153,11 +181,10 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
 
     const canvas = document.createElement('canvas')
     canvas.dataset['testid'] = 'webgl-canvas'
-    canvas.className = 'block max-h-full max-w-full'
+    canvas.className = 'block'
     canvas.style.width = 'auto'
     canvas.style.height = 'auto'
-    canvas.style.maxWidth = '100%'
-    canvas.style.maxHeight = '100%'
+    canvasRef.current = canvas
     host.insertBefore(canvas, host.firstChild)
 
     try {
@@ -171,6 +198,7 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
     return () => {
       rendererRef.current?.dispose()
       rendererRef.current = null
+      canvasRef.current = null
       canvas.remove()
       if (badgeTimerRef.current !== null) {
         window.clearTimeout(badgeTimerRef.current)
@@ -190,7 +218,9 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
           return
         }
         imageRef.current = image
+        photoSizeRef.current = readPhotoSize(image)
         applyGradeRef.current(true)
+        fitPhotoRef.current()
       })
       .catch((error: unknown) => {
         if (cancelled) {
@@ -231,6 +261,28 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
   useEffect(() => {
     renderViewRef.current()
   }, [darkroom.splitEnabled, darkroom.splitPos, darkroom.showOriginal])
+
+  useEffect(() => {
+    const stage = canvasStageRef.current
+    if (!stage) {
+      return
+    }
+
+    fitPhotoRef.current()
+    const observer = new ResizeObserver(() => {
+      fitPhotoRef.current()
+    })
+    observer.observe(stage)
+    const onWindowResize = (): void => {
+      fitPhotoRef.current()
+    }
+    window.addEventListener('resize', onWindowResize)
+
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', onWindowResize)
+    }
+  }, [darkroom.photoUrl])
 
   useEffect(() => {
     let previous = getDarkroomState()
@@ -342,6 +394,7 @@ export function SplitCanvas({ onPaletteChange }: SplitCanvasProps) {
       }}
     >
       <div
+        ref={canvasStageRef}
         data-testid="canvas-stage"
         className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-sm border"
         style={{

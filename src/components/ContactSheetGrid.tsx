@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { fitContain, type Size2D } from '../engine/aspectFit'
 import {
   ORIGINAL_LOOK_KEY,
   buildContactSheetLooks,
@@ -13,7 +14,7 @@ import {
 import { DARKROOM_LAYOUT } from '../engine/layout'
 import { createIdentityCubeLut } from '../engine/lutSample'
 import { readCanvasImageData } from '../engine/paletteExtractor'
-import { decodePhotoUrl } from '../engine/photoDecode'
+import { decodePhotoUrl, readPhotoSize } from '../engine/photoDecode'
 import { LutWebGLRenderer } from '../engine/webglRenderer'
 import { useDarkroomStore } from '../hooks/useDarkroomStore'
 import { subscribeGuardedKeyDown } from '../hooks/shortcutGuards'
@@ -38,6 +39,7 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
   const { gridSize, blindCompare } = useUiStore()
   const rendererRef = useRef<LutWebGLRenderer | null>(null)
   const imageRef = useRef<HTMLImageElement | null>(null)
+  const photoSizeRef = useRef<Size2D | null>(null)
   const gridRef = useRef<HTMLDivElement | null>(null)
   const tileCanvasesRef = useRef<Map<string, HTMLCanvasElement>>(new Map())
   const signaturesRef = useRef<Map<string, string>>(new Map())
@@ -49,6 +51,7 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
   const onPaletteChangeRef = useRef(onPaletteChange)
   const selectedLutIdRef = useRef(darkroom.selectedLutId)
   const notifyPaletteRef = useRef<() => void>(() => {})
+  const fitTilesRef = useRef<() => void>(() => {})
   const capturingPaletteRef = useRef(false)
   const paletteSignatureRef = useRef('')
   const [page, setPage] = useState(0)
@@ -86,6 +89,32 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
     tileCanvasesRef.current = next
   }
 
+  function fitTileCanvases(): void {
+    const photoSize = photoSizeRef.current
+    if (!photoSize) {
+      return
+    }
+
+    collectTileCanvases()
+    for (const canvas of tileCanvasesRef.current.values()) {
+      const parent = canvas.parentElement
+      if (!parent) {
+        continue
+      }
+
+      const fitted = fitContain(photoSize, {
+        width: parent.clientWidth,
+        height: parent.clientHeight,
+      })
+      if (fitted.width <= 0 || fitted.height <= 0) {
+        continue
+      }
+
+      canvas.style.width = `${fitted.width}px`
+      canvas.style.height = `${fitted.height}px`
+    }
+  }
+
   function paintTiles(): void {
     const renderer = rendererRef.current
     if (!renderer || !imageUploadedRef.current) {
@@ -106,6 +135,7 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
       })
       signaturesRef.current = result.signatures
       paintedCanvasesRef.current = result.paintedCanvases
+      fitTileCanvases()
       notifyPaletteRef.current()
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Contact sheet render failed.'
@@ -171,6 +201,7 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
     visibleLooksRef.current = visibleLooks
     intensityRef.current = darkroom.intensity
     paintTilesRef.current = paintTiles
+    fitTilesRef.current = fitTileCanvases
     onPaletteChangeRef.current = onPaletteChange
     selectedLutIdRef.current = darkroom.selectedLutId
     notifyPaletteRef.current = notifyGradedPalette
@@ -217,6 +248,7 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
         try {
           renderer.setImage(image)
           imageRef.current = image
+          photoSizeRef.current = readPhotoSize(image)
           imageUploadedRef.current = true
           signaturesRef.current = new Map()
           paintedCanvasesRef.current = new Map()
@@ -243,6 +275,32 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
   useLayoutEffect(() => {
     paintTilesRef.current()
   }, [lookIds, darkroom.intensity, safePage, gridSize, visibleLooks.length])
+
+  useLayoutEffect(() => {
+    fitTilesRef.current()
+  })
+
+  useEffect(() => {
+    const grid = gridRef.current
+    if (!grid) {
+      return
+    }
+
+    fitTilesRef.current()
+    const observer = new ResizeObserver(() => {
+      fitTilesRef.current()
+    })
+    observer.observe(grid)
+    const onWindowResize = (): void => {
+      fitTilesRef.current()
+    }
+    window.addEventListener('resize', onWindowResize)
+
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', onWindowResize)
+    }
+  }, [darkroom.photoUrl, gridSize, safePage, lookIds])
 
   useEffect(() => {
     return subscribeGuardedKeyDown((event) => {
@@ -445,10 +503,12 @@ export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
                   <canvas
                     data-tile-key={look.key}
                     data-testid={`contact-sheet-canvas-${look.key}`}
-                    className="block h-full w-full"
+                    className="block"
                     style={{
-                      width: '100%',
-                      height: '100%',
+                      width: 'auto',
+                      height: 'auto',
+                      maxWidth: '100%',
+                      maxHeight: '100%',
                       minWidth: 0,
                       minHeight: 0,
                       objectFit: 'contain',
