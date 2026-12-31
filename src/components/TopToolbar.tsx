@@ -1,0 +1,119 @@
+import { DARKROOM_LAYOUT } from '../engine/layout'
+import { useUiStore } from '../hooks/useUiStore'
+import { setViewMode } from '../store/uiStore'
+
+export function TopToolbar() {
+  const { viewMode, photoLoaded } = useUiStore()
+
+  return (
+    <header
+      data-testid="zone-toolbar"
+      className="flex shrink-0 items-center justify-between border-b px-3"
+      style={{
+        height: DARKROOM_LAYOUT.toolbarHeightPx,
+        backgroundColor: 'var(--bg-panel)',
+        borderColor: 'var(--border-subtle)',
+      }}
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="inline-block h-1.5 w-1.5 rounded-full"
+            style={{ backgroundColor: 'var(--accent-amber)' }}
+          />
+          <span className="text-[13px] font-medium tracking-[0.18em] uppercase">
+            Baryta
+          </span>
+        </div>
+        <span
+          data-testid="privacy-badge"
+          className="rounded-sm border px-2 py-0.5 text-[11px] tracking-wide"
+          style={{
+            color: 'var(--text-secondary)',
+            borderColor: 'var(--border-subtle)',
+            backgroundColor: 'var(--bg-elevated)',
+          }}
+        >
+          100% Local · Zero Upload
+        </span>
+      </div>
+
+      <div
+        role="tablist"
+        aria-label="View mode"
+        className="flex rounded-sm border p-0.5"
+        style={{
+          backgroundColor: 'var(--bg-elevated)',
+          borderColor: 'var(--border-subtle)',
+        }}
+      >
+        <ViewModeButton
+          label="Single"
+          shortcut="1"
+          active={viewMode === 'single'}
+          testId="view-mode-single"
+          onSelect={() => setViewMode('single')}
+        />
+        <ViewModeButton
+          label="Grid"
+          shortcut="2"
+          active={viewMode === 'grid'}
+          testId="view-mode-grid"
+          onSelect={() => setViewMode('grid')}
+        />
+      </div>
+
+      <button
+        type="button"
+        data-testid="export-button"
+        disabled={!photoLoaded}
+        className="rounded-sm border px-3 py-1 text-[12px]"
+        style={{
+          color: photoLoaded ? 'var(--text-primary)' : 'var(--text-muted)',
+          borderColor: 'var(--border-strong)',
+          backgroundColor: 'var(--bg-elevated)',
+          opacity: photoLoaded ? 1 : 0.7,
+        }}
+      >
+        Export
+      </button>
+    </header>
+  )
+}
+
+type ViewModeButtonProps = {
+  label: string
+  shortcut: string
+  active: boolean
+  testId: string
+  onSelect: () => void
+}
+
+function ViewModeButton({
+  label,
+  shortcut,
+  active,
+  testId,
+  onSelect,
+}: ViewModeButtonProps) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      data-testid={testId}
+      onClick={onSelect}
+      className="flex items-center gap-1.5 rounded-[2px] px-2.5 py-1 text-[12px]"
+      style={{
+        backgroundColor: active ? 'var(--bg-active)' : 'transparent',
+        color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
+      }}
+    >
+      {label}
+      <span className="font-mono-num text-[10px]" style={{ color: 'var(--text-muted)' }}>
+        {shortcut}
+      </span>
+    </button>
+  )
+}
