@@ -83,10 +83,10 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
                     onClick={() => {
                       void copyText(hex, `swatch-${index}`, `已复制 ${hex}`)
                     }}
-                    className="rounded-[3px]"
+                    className="rounded-[8px]"
                   >
                     <motion.span
-                      className="relative flex h-7 w-[68px] items-center justify-center overflow-hidden rounded-[3px] border"
+                      className="relative flex h-7 w-[68px] items-center justify-center overflow-hidden rounded-[8px] border"
                       animate={copied ? { scale: 1.04 } : { scale: 1 }}
                       transition={SPRING_SNAPPY}
                       style={{
@@ -96,7 +96,7 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
                     >
                       <span
                         data-testid={`palette-hex-${index}`}
-                        className="font-mono-num text-[10px] tracking-tight"
+                        className="font-mono-num text-[10px]"
                         style={{ color: ink }}
                       >
                         {copied ? '已复制' : hex}
@@ -108,7 +108,7 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
             : Array.from({ length: 5 }, (_, index) => (
                 <span
                   key={index}
-                  className="flex h-7 w-[68px] items-center justify-center rounded-[3px] border font-mono-num text-[10px]"
+                  className="flex h-7 w-[68px] items-center justify-center rounded-[8px] border font-mono-num text-[10px]"
                   style={{
                     backgroundColor: 'var(--bg-elevated)',
                     borderColor: 'var(--border-subtle)',
@@ -135,11 +135,9 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
           onClick={() => {
             void copyText(serializePaletteCssVariables(visibleSwatches), 'palette', '已复制色卡')
           }}
-          className="rounded-sm border px-3 py-1 text-[12px]"
+          className="btn-secondary px-3 py-1 text-[12px]"
           style={{
             color: paletteReady ? 'var(--text-primary)' : 'var(--text-muted)',
-            borderColor: 'var(--border-strong)',
-            backgroundColor: 'var(--bg-elevated)',
           }}
         >
           {copiedKey === 'palette' ? '已复制' : '复制色卡'}
@@ -149,12 +147,7 @@ export function PaletteStrip({ swatches }: PaletteStripProps) {
           onClick={() => {
             void copyText(serializeDesignTokens(), 'tokens', '已复制变量')
           }}
-          className="rounded-sm border px-3 py-1 text-[12px]"
-          style={{
-            color: 'var(--text-primary)',
-            borderColor: 'var(--border-strong)',
-            backgroundColor: 'var(--bg-elevated)',
-          }}
+          className="btn-quiet px-3 py-1 text-[12px]"
         >
           {copiedKey === 'tokens' ? '已复制' : '复制变量'}
         </PressableButton>

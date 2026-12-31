@@ -402,7 +402,7 @@ export function SplitCanvas({ onPaletteChange, onOpenPhotoPicker }: SplitCanvasP
       <div
         ref={canvasStageRef}
         data-testid="canvas-stage"
-        className="surface-specular relative flex h-full w-full items-center justify-center overflow-hidden rounded-sm border"
+        className="surface-specular relative flex h-full w-full items-center justify-center overflow-hidden rounded-[10px] border"
         style={{
           borderColor: 'var(--border-subtle)',
           backgroundColor: 'var(--bg-panel)',
@@ -440,32 +440,52 @@ export function SplitCanvas({ onPaletteChange, onOpenPhotoPicker }: SplitCanvasP
                 style={{
                   width: 1,
                   marginLeft: -0.5,
-                  backgroundColor: '#f2f2f2',
-                  boxShadow: '0 0 0 1px #141414',
+                  backgroundColor: 'rgba(230, 230, 230, 0.72)',
                 }}
               />
               <span
                 aria-hidden="true"
-                className="absolute top-1/2 left-1/2 flex items-center justify-center rounded-full text-[11px]"
+                className="absolute top-1/2 left-1/2 flex items-center justify-center rounded-full"
                 style={{
-                  width: 24,
-                  height: 24,
-                  marginLeft: -12,
-                  marginTop: -12,
-                  color: '#141414',
-                  backgroundColor: '#f2f2f2',
-                  border: '1px solid #141414',
-                  boxShadow: '0 0 0 1px #f2f2f2',
+                  width: 26,
+                  height: 26,
+                  marginLeft: -13,
+                  marginTop: -13,
+                  color: '#e6e6e6',
+                  backgroundColor: 'rgba(20, 20, 20, 0.88)',
+                  border: '1px solid rgba(230, 230, 230, 0.55)',
+                  boxShadow: '0 0 0 1px #1c1c1c',
                 }}
               >
-                ↔
+                <svg
+                  width="14"
+                  height="10"
+                  viewBox="0 0 14 10"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M5.2 1.2 1.6 5l3.6 3.8"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M8.8 1.2 12.4 5 8.8 8.8"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </span>
             </div>
           ) : null}
 
           <motion.div
             data-testid="badge-original"
-            className="pointer-events-none absolute top-3 left-3 rounded-sm px-2 py-1 text-[10px] tracking-[0.16em] uppercase"
+            className="pointer-events-none absolute top-3 left-3 rounded-[8px] px-2 py-1 text-[10px] tracking-[0.08em]"
             animate={{
               opacity:
                 darkroom.photoUrl && (badgesVisible || dragging || darkroom.showOriginal) ? 1 : 0,
@@ -480,7 +500,7 @@ export function SplitCanvas({ onPaletteChange, onOpenPhotoPicker }: SplitCanvasP
           </motion.div>
           <motion.div
             data-testid="badge-graded"
-            className="pointer-events-none absolute top-3 right-3 rounded-sm px-2 py-1 text-[10px] tracking-[0.12em]"
+            className="pointer-events-none absolute top-3 right-3 rounded-[8px] px-2 py-1 text-[10px] tracking-[0.04em]"
             animate={{
               opacity:
                 darkroom.photoUrl && (badgesVisible || dragging || darkroom.showOriginal) ? 1 : 0,
@@ -510,7 +530,7 @@ export function SplitCanvas({ onPaletteChange, onOpenPhotoPicker }: SplitCanvasP
         {darkroom.photoUrl ? (
           <motion.div
             data-testid="intensity-capsule"
-            className="absolute bottom-4 left-1/2 z-20 flex items-center gap-3 rounded-full border px-3 py-2"
+            className="absolute bottom-4 left-1/2 z-20 flex items-center gap-3 rounded-[14px] border px-3 py-2"
             initial={{ opacity: 0, y: 10, x: '-50%' }}
             animate={{ opacity: 1, y: 0, x: '-50%' }}
             transition={SPRING_SURFACE}
@@ -547,7 +567,7 @@ export function SplitCanvas({ onPaletteChange, onOpenPhotoPicker }: SplitCanvasP
                 toggleSplitEnabled()
                 pulseBadgesRef.current()
               }}
-              className="rounded-full border px-2.5 py-1 text-[11px] tracking-[0.08em] uppercase"
+              className="rounded-[8px] border px-2.5 py-1 text-[11px]"
               transition={SPRING_SNAPPY}
               style={{
                 color: darkroom.splitEnabled ? 'var(--text-primary)' : 'var(--text-secondary)',

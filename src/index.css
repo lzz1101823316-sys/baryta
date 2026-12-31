@@ -18,6 +18,14 @@
   --accent-amber: #d98a3c;
   --status-error: #c95a5a;
   --specular-hairline: rgba(255, 255, 255, 0.04);
+  --star-idle: #6e6e6e;
+  --star-idle-hover: #8c8c8c;
+  --btn-primary-fill: #e6e6e6;
+  --btn-primary-fill-hover: #f0f0f0;
+  --btn-primary-ink: #141414;
+  --radius-control: 8px;
+  --radius-card: 10px;
+  --radius-modal: 14px;
 }
 
 html,
@@ -37,20 +45,44 @@ body {
   width: 100%;
 }
 
+html {
+  line-break: strict;
+}
+
 body {
   font-family:
-    "Inter",
     "PingFang SC",
-    "Hiragino Sans GB",
     "Noto Sans SC",
+    "Noto Sans CJK SC",
+    "Hiragino Sans GB",
     "Microsoft YaHei",
-    ui-sans-serif,
-    system-ui,
+    "Inter",
     sans-serif;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1.55;
   letter-spacing: 0;
+  line-break: strict;
   color-scheme: dark;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+.heading {
+  font-weight: 600;
+  font-style: normal;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+
+em,
+i,
+cite,
+.italic {
+  font-style: normal;
 }
 
 #root {
@@ -63,18 +95,93 @@ body {
   letter-spacing: 0;
 }
 
+.keycap {
+  display: inline-flex;
+  height: 16px;
+  min-width: 16px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #3d3d3d;
+  border-radius: 4px;
+  padding: 0 4px;
+  background-color: #141414;
+  color: #a6a6a6;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
 .surface-specular {
   box-shadow: inset 0 1px 0 var(--specular-hairline);
 }
 
 .empty-state-surface {
-  background-color: var(--bg-canvas);
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0) 34%),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px),
-    linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px);
-  background-size: auto, 48px 48px, 48px 48px;
-  box-shadow: inset 0 1px 0 var(--specular-hairline);
+  background-color: #141414;
+  background-image: radial-gradient(
+    ellipse 78% 68% at 50% 46%,
+    #1c1c1c 0%,
+    #181818 42%,
+    #141414 74%,
+    #101010 100%
+  );
+}
+
+.btn-primary {
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background-color: var(--btn-primary-fill);
+  color: var(--btn-primary-ink);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--btn-primary-fill-hover);
+}
+
+.btn-primary:disabled {
+  border-color: var(--border-subtle);
+  background-color: var(--bg-elevated);
+  color: var(--text-muted);
+}
+
+.btn-secondary {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: #1c1c1c;
+}
+
+.btn-quiet {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background-color: transparent;
+  color: var(--text-secondary);
+}
+
+.btn-quiet:hover:not(:disabled) {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.star-toggle {
+  color: var(--star-idle);
+}
+
+.star-toggle:hover {
+  color: var(--star-idle-hover);
+}
+
+.star-toggle[aria-pressed='true'] {
+  color: var(--accent-amber);
+}
+
+.star-toggle[aria-pressed='true']:hover {
+  color: var(--accent-amber);
 }
 
 :focus-visible {

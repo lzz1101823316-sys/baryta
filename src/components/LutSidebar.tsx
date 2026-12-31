@@ -67,7 +67,7 @@ export function LutSidebar({
             event.stopPropagation()
           }}
           onDrop={onLutDrop}
-          className="flex min-h-[72px] shrink-0 flex-col items-center justify-center rounded-sm border border-dashed px-3 text-center"
+          className="flex min-h-[72px] shrink-0 flex-col items-center justify-center rounded-[10px] border border-dashed px-3 text-center"
           style={{
             borderColor: 'var(--border-strong)',
             backgroundColor: 'var(--bg-canvas)',
@@ -122,9 +122,8 @@ export function LutSidebar({
                   aria-label={entry.starred ? `取消收藏 ${entry.title}` : `收藏 ${entry.title}`}
                   aria-pressed={entry.starred}
                   onClick={() => toggleLutStar(entry.id)}
-                  className="h-[34px] w-8 shrink-0 rounded-sm border text-[13px]"
+                  className="star-toggle h-[34px] w-8 shrink-0 rounded-[8px] border text-[13px]"
                   style={{
-                    color: entry.starred ? 'var(--accent-amber)' : 'var(--text-muted)',
                     borderColor: 'var(--border-subtle)',
                     backgroundColor: 'var(--bg-elevated)',
                   }}
@@ -169,7 +168,7 @@ function LutRow({ testId, title, active, onSelect }: LutRowProps) {
       data-testid={testId}
       aria-pressed={active}
       onClick={onSelect}
-      className="relative flex h-[34px] min-w-0 w-full shrink-0 items-center rounded-sm border px-2.5 text-left text-[12px]"
+      className="relative flex h-[34px] min-w-0 w-full shrink-0 items-center rounded-[8px] border px-2.5 text-left text-[12px]"
       style={{
         color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
         borderColor: active ? 'var(--border-strong)' : 'var(--border-subtle)',

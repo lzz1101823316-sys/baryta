@@ -148,7 +148,7 @@ export function DarkroomShell() {
         <div
           data-testid="darkroom-error"
           role="alert"
-          className="pointer-events-none absolute left-1/2 z-40 max-w-[min(560px,calc(100%-48px))] -translate-x-1/2 rounded-sm border px-3 py-2 text-center text-[12px] leading-5"
+          className="pointer-events-none absolute left-1/2 z-40 max-w-[min(560px,calc(100%-48px))] -translate-x-1/2 rounded-[10px] border px-3 py-2 text-center text-[12px] leading-5"
           style={{
             top: DARKROOM_LAYOUT.toolbarHeightPx + 12,
             color: 'var(--status-error)',
@@ -173,7 +173,7 @@ export function DarkroomShell() {
             style={{ backgroundColor: 'rgba(20, 20, 20, 0.55)' }}
           >
             <p
-              className="rounded-sm border px-4 py-3 text-[13px]"
+              className="rounded-[14px] border px-4 py-3 text-[13px]"
               style={{
                 color: 'var(--text-primary)',
                 borderColor: 'var(--border-strong)',
