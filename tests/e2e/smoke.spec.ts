@@ -32,12 +32,13 @@ test('boots the 4-zone darkroom shell with zero page errors and no vertical scro
   await expect(canvas).toBeVisible()
   await expect(palette).toBeVisible()
 
-  await expect(page.getByText('Baryta')).toBeVisible()
+  await expect(page.getByTestId('zone-toolbar').getByText('Baryta', { exact: true })).toBeVisible()
   await expect(page.getByTestId('privacy-badge')).toHaveText('100% Local · Zero Upload')
   await expect(page.getByTestId('export-button')).toBeDisabled()
   await expect(page.getByTestId('copy-tokens')).toBeVisible()
   await expect(page.getByTestId('lut-dropzone')).toBeVisible()
-  await expect(page.getByTestId('canvas-placeholder')).toBeVisible()
+  await expect(page.getByTestId('webgl-canvas')).toBeVisible({ timeout: 3000 })
+  await expect(page.getByTestId('intensity-slider')).toBeVisible()
 
   const toolbarBox = await toolbar.boundingBox()
   const railBox = await lutRail.boundingBox()

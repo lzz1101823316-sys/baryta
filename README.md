@@ -12,11 +12,13 @@ Baryta keeps every photograph and LUT on the local machine. There is no account,
 - Neutral-gray darkroom shell sized to the viewport, with no page scroll
 - Local-only workflow: `100% Local · Zero Upload`
 - Single and Grid view modes for upcoming LUT comparison
-- `.cube` LUT rail with drop-zone guidance
+- Built-in sample photograph with immediate graded preview
+- `.cube` 3D LUT parser and sample LUT selector
+- WebGL2 preview canvas with intensity control (`RGBA16F`, linear filtering, half-texel sampling)
 - Palette strip with one-click design-token copy
-- Strict TypeScript engine boundary, ready for the WebGL2 renderer
+- Strict TypeScript engine boundary for parsing, sampling, and rendering
 
-The current release is the foundation shell. `.cube` parsing and the WebGL2 preview canvas land in the next change.
+Opening the app loads a local sample photograph and three bundled `.cube` LUTs. Split compare, contact-sheet grid, palette extraction, and export land in later changes.
 
 ## Keyboard Shortcuts
 
@@ -58,7 +60,7 @@ npx playwright install chromium
 
 - [Vite](https://vite.dev/) + [React](https://react.dev/) + TypeScript (strict)
 - [Tailwind CSS v4](https://tailwindcss.com/) via `@tailwindcss/vite`
-- WebGL2 renderer (upcoming)
+- WebGL2 renderer for 3D LUT preview
 - Vitest for unit tests
 - Playwright for end-to-end smoke coverage
 - GitHub Actions CI on every pull request and push to `main`
@@ -67,7 +69,7 @@ npx playwright install chromium
 
 1. Foundation shell, quality gates, and engineering constitution
 2. `.cube` parser and WebGL2 LUT preview (`RGBA16F`, linear filtering, half-texel sampling)
-3. Contact-sheet grid backed by a single shared offscreen renderer
+3. Split compare and contact-sheet grid backed by a single shared offscreen renderer
 4. Client-side palette extraction and token export
 
 ## License
