@@ -67,7 +67,8 @@ export function TopToolbar() {
       <button
         type="button"
         data-testid="export-button"
-        disabled={!photoLoaded}
+        disabled
+        title="Export lands in a later change"
         className="rounded-sm border px-3 py-1 text-[12px]"
         style={{
           color: photoLoaded ? 'var(--text-primary)' : 'var(--text-muted)',

@@ -43,7 +43,7 @@ export function PaletteStrip() {
           className="truncate text-[12px]"
           style={{ color: 'var(--text-secondary)' }}
         >
-          {paletteReady ? 'Palette ready' : 'No palette yet — load a photograph to extract colors.'}
+          {paletteReady ? 'Palette ready' : 'Sample photograph loaded. Palette extraction lands later.'}
         </span>
       </div>
 

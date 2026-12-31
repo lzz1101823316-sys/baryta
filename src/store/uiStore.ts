@@ -42,6 +42,15 @@ export function setViewMode(viewMode: ViewMode): void {
   emit()
 }
 
+export function setPhotoLoaded(photoLoaded: boolean): void {
+  if (state.photoLoaded === photoLoaded) {
+    return
+  }
+
+  state = { ...state, photoLoaded }
+  emit()
+}
+
 export function resetUiStore(): void {
   state = {
     viewMode: 'single',

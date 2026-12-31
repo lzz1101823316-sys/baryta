@@ -1,4 +1,5 @@
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts'
+import { useSamplePreview } from '../hooks/useSamplePreview'
 import { DarkroomCanvas } from './DarkroomCanvas'
 import { LutRail } from './LutRail'
 import { PaletteStrip } from './PaletteStrip'
@@ -6,6 +7,7 @@ import { TopToolbar } from './TopToolbar'
 
 export function DarkroomShell() {
   useKeyboardShortcuts()
+  useSamplePreview()
 
   return (
     <div
