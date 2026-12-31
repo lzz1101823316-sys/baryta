@@ -1,0 +1,64 @@
+@import "tailwindcss";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+
+:root {
+  --bg-canvas: #141414;
+  --bg-panel: #1c1c1c;
+  --bg-elevated: #262626;
+  --bg-active: #333333;
+  --border-subtle: #2a2a2a;
+  --border-strong: #3d3d3d;
+  --text-primary: #e6e6e6;
+  --text-secondary: #8c8c8c;
+  --text-muted: #595959;
+  --accent-amber: #d98a3c;
+  --status-error: #c95a5a;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-size: 13px;
+  user-select: none;
+}
+
+html,
+body {
+  width: 100%;
+}
+
+body {
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  width: 100%;
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 1px solid var(--accent-amber);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
