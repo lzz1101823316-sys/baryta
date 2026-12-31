@@ -17,7 +17,7 @@ export function CopyToast({ message }: CopyToastProps) {
             animate={FADE_SCALE.animate}
             exit={FADE_SCALE.exit}
             transition={SPRING_SNAPPY}
-            className="rounded-sm border px-3 py-1.5 text-[12px]"
+            className="rounded-[14px] border px-3 py-1.5 text-[12px]"
             style={{
               transformOrigin: 'bottom right',
               color: 'var(--text-primary)',

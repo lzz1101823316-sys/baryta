@@ -96,7 +96,7 @@ test('opens, replaces, and reopens a local photograph from the toolbar', async (
   await expect(page.getByTestId('webgl-canvas')).toBeVisible({ timeout: 4000 })
   await expect
     .poll(async () => (await splitCanvasStats(page)).width, { timeout: 4000 })
-    .toBe(1280)
+    .toBe(1152)
 
   const sample = await splitCanvasStats(page)
 
@@ -131,7 +131,7 @@ test('imports a dropped photograph in split view and contact sheet view', async 
   await expect(page.getByTestId('webgl-canvas')).toBeVisible({ timeout: 4000 })
   await expect
     .poll(async () => (await splitCanvasStats(page)).width, { timeout: 4000 })
-    .toBe(1280)
+    .toBe(1152)
   const sampleSplit = await splitCanvasStats(page)
 
   await dropPhotograph(page, 'DROP.JPG', '', PHOTO_BYTES)
@@ -144,7 +144,7 @@ test('imports a dropped photograph in split view and contact sheet view', async 
   await expect(page.getByTestId('contact-sheet-grid')).toBeVisible()
   await expect
     .poll(async () => (await tileStats(page, 'original')).width, { timeout: 4000 })
-    .toBe(1280)
+    .toBe(1152)
   const sampleTile = await tileStats(page, 'original')
 
   await dropPhotograph(page, 'GRID.PNG', '', PHOTO_BYTES)
@@ -163,7 +163,7 @@ test('shows a clear error for an undecodable HEIC photograph without blanking th
   await expect(page.getByTestId('webgl-canvas')).toBeVisible({ timeout: 4000 })
   await expect
     .poll(async () => (await splitCanvasStats(page)).width, { timeout: 4000 })
-    .toBe(1280)
+    .toBe(1152)
   const sample = await splitCanvasStats(page)
 
   await page.getByTestId('photo-file-input').setInputFiles({
@@ -192,7 +192,7 @@ test.describe('vite dev server', () => {
     await expect(page.getByTestId('webgl-canvas')).toBeVisible({ timeout: 4000 })
     await expect
       .poll(async () => (await splitCanvasStats(page)).width, { timeout: 4000 })
-      .toBe(1280)
+      .toBe(1152)
 
     await page.getByTestId('photo-file-input').setInputFiles(PHOTO_FIXTURE)
     await waitForImportedSplitPhoto(page)

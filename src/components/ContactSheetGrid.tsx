@@ -339,7 +339,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
     >
       <div
         data-testid="canvas-stage"
-        className="surface-specular relative flex h-full w-full flex-col overflow-hidden rounded-sm border"
+        className="surface-specular relative flex h-full w-full flex-col overflow-hidden rounded-[10px] border"
         style={{
           borderColor: 'var(--border-subtle)',
           backgroundColor: 'var(--bg-panel)',
@@ -375,7 +375,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
                 toggleBlindCompare()
                 setRevealed(false)
               }}
-              className="rounded-sm border px-2 py-0.5 text-[11px]"
+              className="rounded-[8px] border px-2 py-0.5 text-[11px]"
               style={{
                 color: blindCompare ? 'var(--text-primary)' : 'var(--text-secondary)',
                 borderColor: 'var(--border-subtle)',
@@ -388,7 +388,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
               <PressableButton
                 data-testid="blind-compare-reveal"
                 onClick={() => setRevealed((current) => !current)}
-                className="rounded-sm border px-2 py-0.5 text-[11px]"
+                className="rounded-[8px] border px-2 py-0.5 text-[11px]"
                 style={{
                   color: 'var(--text-secondary)',
                   borderColor: 'var(--border-subtle)',
@@ -412,7 +412,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
               data-testid="contact-sheet-prev"
               disabled={safePage <= 0}
               onClick={() => setPage((current) => Math.max(0, current - 1))}
-              className="rounded-sm border px-2 py-0.5 text-[11px]"
+              className="rounded-[8px] border px-2 py-0.5 text-[11px]"
               style={{
                 color: safePage <= 0 ? 'var(--text-muted)' : 'var(--text-secondary)',
                 borderColor: 'var(--border-subtle)',
@@ -425,7 +425,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
               data-testid="contact-sheet-next"
               disabled={safePage >= pageCount - 1}
               onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}
-              className="rounded-sm border px-2 py-0.5 text-[11px]"
+              className="rounded-[8px] border px-2 py-0.5 text-[11px]"
               style={{
                 color: safePage >= pageCount - 1 ? 'var(--text-muted)' : 'var(--text-secondary)',
                 borderColor: 'var(--border-subtle)',
@@ -437,12 +437,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
             <PressableButton
               data-testid="contact-sheet-open-split"
               onClick={() => setViewMode('single')}
-              className="rounded-sm border px-2 py-0.5 text-[11px]"
-              style={{
-                color: 'var(--text-primary)',
-                borderColor: 'var(--border-strong)',
-                backgroundColor: 'var(--bg-elevated)',
-              }}
+              className="btn-secondary px-2 py-0.5 text-[11px]"
             >
               打开分屏
             </PressableButton>
@@ -465,7 +460,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
                 <div
                   key={`empty-${safePage}-${index}`}
                   data-testid="contact-sheet-empty-slot"
-                  className="min-h-0 min-w-0 rounded-sm border"
+                  className="min-h-0 min-w-0 rounded-[10px] border"
                   style={{
                     borderColor: 'var(--border-subtle)',
                     backgroundColor: 'var(--bg-canvas)',
@@ -476,14 +471,16 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
 
             const active = look.lutId === darkroom.selectedLutId
             const titleVisible = !hideTitles || hoveredKey === look.key
+            const frameNumber = String(safePage * gridSize * gridSize + index + 1).padStart(2, '0')
             return (
               <article
                 key={look.key}
                 data-testid={`contact-sheet-tile-${look.key}`}
                 data-active={active ? 'true' : 'false'}
-                className="relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-sm border"
+                className="relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[10px] border"
                 style={{
-                  borderColor: active ? 'var(--border-strong)' : 'var(--border-subtle)',
+                  borderColor: active ? '#e6e6e6' : 'var(--border-subtle)',
+                  borderWidth: 1,
                   backgroundColor: active ? 'var(--bg-active)' : 'var(--bg-elevated)',
                 }}
                 onMouseEnter={() => setHoveredKey(look.key)}
@@ -515,10 +512,27 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
                   />
                 </PressableButton>
 
-                <div className="flex h-7 shrink-0 items-center justify-between gap-2 px-2">
+                <div className="flex h-7 shrink-0 items-center gap-2 px-2">
+                  <span
+                    data-testid={`contact-sheet-frame-${look.key}`}
+                    className="font-mono-num shrink-0 text-[10px]"
+                    style={{ color: active ? 'var(--text-primary)' : 'var(--text-muted)' }}
+                  >
+                    {frameNumber}
+                  </span>
+                  {active ? (
+                    <span
+                      aria-hidden="true"
+                      data-testid={`contact-sheet-active-dot-${look.key}`}
+                      className="inline-block h-[5px] w-[5px] shrink-0 rounded-full"
+                      style={{ backgroundColor: 'var(--accent-amber)' }}
+                    />
+                  ) : (
+                    <span aria-hidden="true" className="inline-block h-[5px] w-[5px] shrink-0" />
+                  )}
                   <span
                     data-testid={`contact-sheet-title-${look.key}`}
-                    className="truncate text-[11px]"
+                    className="min-w-0 flex-1 truncate text-[11px]"
                     style={{ color: active ? 'var(--text-primary)' : 'var(--text-secondary)' }}
                   >
                     {titleVisible ? look.title : '样片'}
@@ -528,7 +542,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
                       <PressableButton
                         data-testid={`contact-sheet-split-${look.key}`}
                         onClick={() => openLookInSplit(look)}
-                        className="rounded-sm px-1.5 text-[10px] tracking-[0.08em] uppercase"
+                        className="rounded-[8px] px-1.5 text-[10px]"
                         style={{ color: 'var(--text-secondary)' }}
                       >
                         分屏
@@ -545,10 +559,7 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
                             toggleLutStar(look.lutId)
                           }
                         }}
-                        className="text-[12px]"
-                        style={{
-                          color: look.starred ? 'var(--accent-amber)' : 'var(--text-muted)',
-                        }}
+                        className="star-toggle text-[12px]"
                       >
                         {look.starred ? '★' : '☆'}
                       </PressableButton>
@@ -592,7 +603,7 @@ function GridSizeButton({ label, active, testId, onSelect }: GridSizeButtonProps
       data-testid={testId}
       aria-pressed={active}
       onClick={onSelect}
-      className="rounded-sm border px-2 py-0.5 text-[11px]"
+      className="rounded-[8px] border px-2 py-0.5 text-[11px]"
       style={{
         color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
         borderColor: 'var(--border-subtle)',
