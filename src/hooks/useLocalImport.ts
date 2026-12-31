@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
+import { decodePhotoUrl } from '../engine/photoDecode'
 import {
   addImportedLuts,
   setDarkroomError,
@@ -7,8 +8,12 @@ import {
 import { setPhotoLoaded } from '../store/uiStore'
 import {
   cubeFilesFromList,
+  filesFromDataTransfer,
   firstImageFile,
+  isFileDrag,
+  isImageFile,
   parseImportedCubeFiles,
+  photoImportErrorMessage,
 } from './localFiles'
 
 export function useLocalImport() {
@@ -36,8 +41,21 @@ export function useLocalImport() {
     }
   }
 
-  function importPhotoFile(file: File): void {
+  async function importPhotoFile(file: File): Promise<void> {
+    if (!isImageFile(file)) {
+      setDarkroomError('Choose a photograph file such as JPEG, PNG, WebP, AVIF, GIF, BMP, TIFF, or HEIC.')
+      return
+    }
+
     const objectUrl = URL.createObjectURL(file)
+    try {
+      await decodePhotoUrl(objectUrl)
+    } catch {
+      URL.revokeObjectURL(objectUrl)
+      setDarkroomError(photoImportErrorMessage(file))
+      return
+    }
+
     setPhoto(objectUrl, true, file, file.name)
     setPhotoLoaded(true)
   }
@@ -53,7 +71,7 @@ export function useLocalImport() {
     }
 
     if (image) {
-      importPhotoFile(image)
+      await importPhotoFile(image)
     }
 
     if (cubes.length > 0) {
@@ -75,7 +93,7 @@ export function useLocalImport() {
 
   useEffect(() => {
     function onDragEnter(event: globalThis.DragEvent): void {
-      if (!event.dataTransfer?.types.includes('Files')) {
+      if (!isFileDrag(event.dataTransfer)) {
         return
       }
       event.preventDefault()
@@ -84,15 +102,14 @@ export function useLocalImport() {
     }
 
     function onDragOver(event: globalThis.DragEvent): void {
-      if (!event.dataTransfer?.types.includes('Files')) {
-        return
-      }
       event.preventDefault()
-      event.dataTransfer.dropEffect = 'copy'
+      if (event.dataTransfer && isFileDrag(event.dataTransfer)) {
+        event.dataTransfer.dropEffect = 'copy'
+      }
     }
 
     function onDragLeave(event: globalThis.DragEvent): void {
-      if (!event.dataTransfer?.types.includes('Files')) {
+      if (!isFileDrag(event.dataTransfer)) {
         return
       }
       dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
@@ -105,8 +122,9 @@ export function useLocalImport() {
       event.preventDefault()
       dragDepthRef.current = 0
       setWindowDragActive(false)
-      const files = event.dataTransfer?.files
-      if (!files || files.length === 0) {
+      const files = filesFromDataTransfer(event.dataTransfer)
+      if (files.length === 0) {
+        setDarkroomError('Drop a photograph or one or more .cube LUT files.')
         return
       }
       void importDroppedFilesRef.current(files)
@@ -130,7 +148,16 @@ export function useLocalImport() {
     event.stopPropagation()
     dragDepthRef.current = 0
     setWindowDragActive(false)
-    void importCubeFiles(event.dataTransfer.files)
+    const files = filesFromDataTransfer(event.dataTransfer)
+    const image = firstImageFile(files)
+    const cubes = cubeFilesFromList(files)
+
+    if (image && cubes.length === 0) {
+      void importPhotoFile(image)
+      return
+    }
+
+    void importCubeFiles(files)
   }
 
   return {

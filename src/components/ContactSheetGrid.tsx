@@ -14,6 +14,7 @@ import {
 import { DARKROOM_LAYOUT } from '../engine/layout'
 import { createIdentityCubeLut } from '../engine/lutSample'
 import { readCanvasImageData } from '../engine/paletteExtractor'
+import { decodePhotoUrl } from '../engine/photoDecode'
 import { LutWebGLRenderer } from '../engine/webglRenderer'
 import { useDarkroomStore } from '../hooks/useDarkroomStore'
 import { subscribeGuardedKeyDown } from '../hooks/shortcutGuards'
@@ -206,13 +207,8 @@ export function ContactSheetGrid({ onPaletteChange, onOpenPhotoPicker }: Contact
     }
 
     let cancelled = false
-    const image = new Image()
-    image.decoding = 'async'
-    image.src = darkroom.photoUrl
-
-    image
-      .decode()
-      .then(() => {
+    void decodePhotoUrl(darkroom.photoUrl)
+      .then((image) => {
         if (cancelled) {
           return
         }

@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { DARKROOM_LAYOUT } from '../engine/layout'
 import { createIdentityCubeLut } from '../engine/lutSample'
 import { readCanvasImageData } from '../engine/paletteExtractor'
+import { decodePhotoUrl } from '../engine/photoDecode'
 import { LutWebGLRenderer } from '../engine/webglRenderer'
 import { useDarkroomStore } from '../hooks/useDarkroomStore'
 import { subscribeGuardedKeyDown } from '../hooks/shortcutGuards'
@@ -31,7 +32,6 @@ export type SplitCanvasProps = {
 
 export function SplitCanvas({ onPaletteChange, onOpenPhotoPicker }: SplitCanvasProps) {
   const darkroom = useDarkroomStore()
-  const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const stageRef = useRef<HTMLDivElement | null>(null)
   const rendererRef = useRef<LutWebGLRenderer | null>(null)
   const imageRef = useRef<HTMLImageElement | null>(null)
@@ -151,10 +151,19 @@ export function SplitCanvas({ onPaletteChange, onOpenPhotoPicker }: SplitCanvasP
   })
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) {
+    const host = stageRef.current
+    if (!host) {
       return
     }
+
+    const canvas = document.createElement('canvas')
+    canvas.dataset['testid'] = 'webgl-canvas'
+    canvas.className = 'block max-h-full max-w-full'
+    canvas.style.width = 'auto'
+    canvas.style.height = 'auto'
+    canvas.style.maxWidth = '100%'
+    canvas.style.maxHeight = '100%'
+    host.insertBefore(canvas, host.firstChild)
 
     try {
       rendererRef.current = new LutWebGLRenderer(canvas)
@@ -167,6 +176,7 @@ export function SplitCanvas({ onPaletteChange, onOpenPhotoPicker }: SplitCanvasP
     return () => {
       rendererRef.current?.dispose()
       rendererRef.current = null
+      canvas.remove()
       if (badgeTimerRef.current !== null) {
         window.clearTimeout(badgeTimerRef.current)
       }
@@ -179,13 +189,8 @@ export function SplitCanvas({ onPaletteChange, onOpenPhotoPicker }: SplitCanvasP
     }
 
     let cancelled = false
-    const image = new Image()
-    image.decoding = 'async'
-    image.src = darkroom.photoUrl
-
-    image
-      .decode()
-      .then(() => {
+    void decodePhotoUrl(darkroom.photoUrl)
+      .then((image) => {
         if (cancelled) {
           return
         }
@@ -355,18 +360,6 @@ export function SplitCanvas({ onPaletteChange, onOpenPhotoPicker }: SplitCanvasP
           data-testid="split-stage"
           className="relative inline-flex max-h-full max-w-full"
         >
-          <canvas
-            ref={canvasRef}
-            data-testid="webgl-canvas"
-            className="block max-h-full max-w-full"
-            style={{
-              width: 'auto',
-              height: 'auto',
-              maxWidth: '100%',
-              maxHeight: '100%',
-            }}
-          />
-
           {showSplitChrome ? (
             <div
               data-testid="split-handle"
