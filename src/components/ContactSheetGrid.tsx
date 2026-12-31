@@ -12,11 +12,13 @@ import {
 } from '../engine/contactSheet'
 import { DARKROOM_LAYOUT } from '../engine/layout'
 import { createIdentityCubeLut } from '../engine/lutSample'
+import { readCanvasImageData } from '../engine/paletteExtractor'
 import { LutWebGLRenderer } from '../engine/webglRenderer'
 import { useDarkroomStore } from '../hooks/useDarkroomStore'
 import { shouldIgnoreShortcut } from '../hooks/shortcutGuards'
 import { useUiStore } from '../hooks/useUiStore'
 import {
+  getSelectedLut,
   nudgeIntensity,
   selectLut,
   setDarkroomError,
@@ -26,7 +28,11 @@ import { setGridSize, setViewMode, toggleBlindCompare } from '../store/uiStore'
 
 const IDENTITY_LUT = createIdentityCubeLut(2, 'Original')
 
-export function ContactSheetGrid() {
+export type ContactSheetGridProps = {
+  onPaletteChange?: (graded: ImageData) => void
+}
+
+export function ContactSheetGrid({ onPaletteChange }: ContactSheetGridProps) {
   const darkroom = useDarkroomStore()
   const { gridSize, blindCompare } = useUiStore()
   const rendererRef = useRef<LutWebGLRenderer | null>(null)
@@ -39,6 +45,11 @@ export function ContactSheetGrid() {
   const paintTilesRef = useRef<() => void>(() => {})
   const visibleLooksRef = useRef<ContactSheetLook[]>([])
   const intensityRef = useRef(darkroom.intensity)
+  const onPaletteChangeRef = useRef(onPaletteChange)
+  const selectedLutIdRef = useRef(darkroom.selectedLutId)
+  const notifyPaletteRef = useRef<() => void>(() => {})
+  const capturingPaletteRef = useRef(false)
+  const paletteSignatureRef = useRef('')
   const [page, setPage] = useState(0)
   const [pageFollowKey, setPageFollowKey] = useState('')
   const [hoveredKey, setHoveredKey] = useState<string | null>(null)
@@ -94,9 +105,64 @@ export function ContactSheetGrid() {
       })
       signaturesRef.current = result.signatures
       paintedCanvasesRef.current = result.paintedCanvases
+      notifyPaletteRef.current()
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Contact sheet render failed.'
       setDarkroomError(message)
+    }
+  }
+
+  function notifyGradedPalette(): void {
+    const callback = onPaletteChangeRef.current
+    const renderer = rendererRef.current
+    if (!callback || !renderer || !imageUploadedRef.current || capturingPaletteRef.current) {
+      return
+    }
+
+    const signature = `${selectedLutIdRef.current ?? ORIGINAL_LOOK_KEY}:${intensityRef.current}`
+    if (signature === paletteSignatureRef.current) {
+      const selectedKey = selectedLutIdRef.current ?? ORIGINAL_LOOK_KEY
+      const tileCanvas = tileCanvasesRef.current.get(selectedKey)
+      if (tileCanvas && tileCanvas.width > 0) {
+        return
+      }
+    }
+
+    capturingPaletteRef.current = true
+    try {
+      const selectedKey = selectedLutIdRef.current ?? ORIGINAL_LOOK_KEY
+      const tileCanvas = tileCanvasesRef.current.get(selectedKey)
+      if (tileCanvas && tileCanvas.width > 0 && tileCanvas.height > 0) {
+        callback(readCanvasImageData(tileCanvas))
+        paletteSignatureRef.current = signature
+        return
+      }
+
+      const selected = getSelectedLut()
+      renderer.setLut(selected ? selected.lut : IDENTITY_LUT)
+      renderer.render({
+        intensity: selected ? intensityRef.current : 1,
+        splitPos: 0,
+        showOriginal: selected === null,
+      })
+      const scratch = document.createElement('canvas')
+      renderer.copyFrameTo(scratch)
+      callback(readCanvasImageData(scratch))
+      paletteSignatureRef.current = signature
+      signaturesRef.current = new Map()
+      paintedCanvasesRef.current = new Map()
+      paintContactSheetTiles({
+        renderer,
+        looks: visibleLooksRef.current,
+        intensity: intensityRef.current,
+        canvases: tileCanvasesRef.current,
+        identityLut: IDENTITY_LUT,
+      })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Palette capture failed.'
+      setDarkroomError(message)
+    } finally {
+      capturingPaletteRef.current = false
     }
   }
 
@@ -104,6 +170,9 @@ export function ContactSheetGrid() {
     visibleLooksRef.current = visibleLooks
     intensityRef.current = darkroom.intensity
     paintTilesRef.current = paintTiles
+    onPaletteChangeRef.current = onPaletteChange
+    selectedLutIdRef.current = darkroom.selectedLutId
+    notifyPaletteRef.current = notifyGradedPalette
   })
 
   useEffect(() => {
@@ -155,6 +224,7 @@ export function ContactSheetGrid() {
           imageUploadedRef.current = true
           signaturesRef.current = new Map()
           paintedCanvasesRef.current = new Map()
+          paletteSignatureRef.current = ''
           paintTilesRef.current()
         } catch (error) {
           const message = error instanceof Error ? error.message : 'WebGL2 image upload failed.'

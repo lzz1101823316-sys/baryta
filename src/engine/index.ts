@@ -33,3 +33,38 @@ export type { CubeLut } from './cubeParser'
 export { createIdentityCubeLut, sampleCubeLut } from './lutSample'
 export { LutWebGLRenderer } from './webglRenderer'
 export type { LutRendererCanvas, RenderOptions } from './webglRenderer'
+export {
+  PALETTE_SAMPLE_MAX_EDGE,
+  PALETTE_SWATCH_COUNT,
+  extractPaletteFromImageData,
+  extractPaletteFromRgba,
+  extractPaletteFromSource,
+  isPaletteHex,
+  readCanvasImageData,
+  rgbToHex,
+  serializePaletteCssVariables,
+} from './paletteExtractor'
+export type { PaletteSource, PaletteSwatch, RgbColor } from './paletteExtractor'
+export { emptyPhotoExif, formatExifLine, readPhotoExif } from './exifReader'
+export type { ExifSource, PhotoExif } from './exifReader'
+export {
+  canvasToBlob,
+  clampJpegQuality,
+  downloadBlob,
+  exportFilename,
+  exportGalleryCardBlob,
+  exportGradedPhotoBlob,
+  extensionForFormat,
+  galleryCardLayout,
+  mimeForFormat,
+  renderGalleryCard,
+  renderGradedPhotoCanvas,
+} from './cardExporter'
+export type {
+  ExportMode,
+  GalleryCardInput,
+  GalleryCardLayout,
+  GalleryFrameStyle,
+  GradedPhotoExportOptions,
+  PhotoExportFormat,
+} from './cardExporter'

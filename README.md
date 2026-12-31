@@ -18,10 +18,13 @@ Baryta keeps every photograph and LUT on the local machine. There is no account,
 - Before/After split compare with intensity capsule and darkroom keyboard shortcuts
 - WebGL2 preview canvas with intensity control (`RGBA16F`, linear filtering, half-texel sampling)
 - Contact Sheet tiles graded by one shared offscreen renderer, then copied into 2D canvases
-- Palette strip with one-click design-token copy
-- Strict TypeScript engine boundary for parsing, sampling, and rendering
+- Five-swatch palette extracted locally from the graded photograph, with click-to-copy hex values
+- Client-side EXIF readout for camera, lens, exposure, and capture date
+- Full-resolution graded photo export and a framed gallery card, both downloaded in the browser
+- Palette strip with one-click palette and design-token copy
+- Strict TypeScript engine boundary for parsing, sampling, rendering, palette extraction, and export
 
-Opening the app loads a local sample photograph and three bundled `.cube` LUTs. Palette extraction and export land in later changes.
+Opening the app loads a local sample photograph and three bundled `.cube` LUTs. Photographs, LUTs, palettes, and exports never leave the machine.
 
 ## Keyboard Shortcuts
 
@@ -35,6 +38,7 @@ Opening the app loads a local sample photograph and three bundled `.cube` LUTs. 
 | `Space` (hold) | Peek original |
 | `\` | Toggle Before/After split |
 | `[` / `]` | Intensity −/+ 10% (`Shift` for 1%) |
+| `E` | Open the export modal |
 
 ## Quick Start
 
@@ -69,6 +73,7 @@ npx playwright install chromium
 
 - [Vite](https://vite.dev/) + [React](https://react.dev/) + TypeScript (strict)
 - [Tailwind CSS v4](https://tailwindcss.com/) via `@tailwindcss/vite`
+- [exifr](https://github.com/MikeKovarik/exifr) for local EXIF parsing
 - WebGL2 renderer for 3D LUT preview
 - Vitest for unit tests
 - Playwright for end-to-end smoke coverage
@@ -80,7 +85,7 @@ npx playwright install chromium
 2. `.cube` parser and WebGL2 LUT preview (`RGBA16F`, linear filtering, half-texel sampling)
 3. Split compare, local import, and starred LUT interaction
 4. Contact-sheet grid backed by a single shared offscreen renderer
-5. Client-side palette extraction and token export
+5. Client-side palette extraction, EXIF readout, and gallery-card export
 
 ## License
 

@@ -38,7 +38,7 @@ export function useLocalImport() {
 
   function importPhotoFile(file: File): void {
     const objectUrl = URL.createObjectURL(file)
-    setPhoto(objectUrl, true)
+    setPhoto(objectUrl, true, file, file.name)
     setPhotoLoaded(true)
   }
 

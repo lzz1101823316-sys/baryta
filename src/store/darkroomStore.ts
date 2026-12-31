@@ -11,6 +11,8 @@ export type DarkroomState = {
   photoUrl: string | null
   photoReady: boolean
   photoIsObjectUrl: boolean
+  photoBlob: Blob | null
+  photoFileName: string | null
   luts: LoadedLut[]
   selectedLutId: string | null
   intensity: number
@@ -29,6 +31,8 @@ const INITIAL_STATE: DarkroomState = {
   photoUrl: null,
   photoReady: false,
   photoIsObjectUrl: false,
+  photoBlob: null,
+  photoFileName: null,
   luts: [],
   selectedLutId: null,
   intensity: 1,
@@ -59,9 +63,22 @@ export function subscribeDarkroomStore(listener: Listener): () => void {
   }
 }
 
-export function setPhoto(photoUrl: string, photoIsObjectUrl = false): void {
+export function setPhoto(
+  photoUrl: string,
+  photoIsObjectUrl = false,
+  photoBlob: Blob | null = null,
+  photoFileName: string | null = null,
+): void {
   revokePhotoObjectUrl(state)
-  state = { ...state, photoUrl, photoReady: true, photoIsObjectUrl, error: null }
+  state = {
+    ...state,
+    photoUrl,
+    photoReady: true,
+    photoIsObjectUrl,
+    photoBlob,
+    photoFileName,
+    error: null,
+  }
   emit()
 }
 

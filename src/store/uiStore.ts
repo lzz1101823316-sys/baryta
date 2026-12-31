@@ -8,6 +8,7 @@ export type UiState = {
   zenMode: boolean
   gridSize: ContactSheetGridSize
   blindCompare: boolean
+  exportOpen: boolean
 }
 
 type Listener = () => void
@@ -21,6 +22,7 @@ let state: UiState = {
   zenMode: false,
   gridSize: 2,
   blindCompare: false,
+  exportOpen: false,
 }
 
 function emit(): void {
@@ -56,6 +58,28 @@ export function setPhotoLoaded(photoLoaded: boolean): void {
 
   state = { ...state, photoLoaded }
   emit()
+}
+
+export function setPaletteReady(paletteReady: boolean): void {
+  if (state.paletteReady === paletteReady) {
+    return
+  }
+
+  state = { ...state, paletteReady }
+  emit()
+}
+
+export function setExportOpen(exportOpen: boolean): void {
+  if (state.exportOpen === exportOpen) {
+    return
+  }
+
+  state = { ...state, exportOpen }
+  emit()
+}
+
+export function toggleExportOpen(): void {
+  setExportOpen(!state.exportOpen)
 }
 
 export function setZenMode(zenMode: boolean): void {
@@ -105,6 +129,7 @@ export function resetUiStore(): void {
     zenMode: false,
     gridSize: 2,
     blindCompare: false,
+    exportOpen: false,
   }
   emit()
 }
